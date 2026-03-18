@@ -14,6 +14,11 @@ class Setting < ApplicationRecord
     setting.update!(value: value)
     clear_all_cache
     value
+  rescue ActiveRecord::Encryption::Errors::Decryption
+    where(key: key).delete_all
+    create!(key: key, value: value)
+    clear_all_cache
+    value
   end
 
   def self.all_cached

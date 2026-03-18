@@ -29,7 +29,7 @@ class SlackEventProcessorJob < ApplicationJob
   end
 
   def handle_message(event)
-    return if event["subtype"].present?
+    return if event["subtype"].present? && event["subtype"] != "file_share"
     return if event["bot_id"].present?
     return unless event["channel_type"] == "channel"  # ignorer DMs et groupes privés
 
@@ -66,6 +66,8 @@ class SlackEventProcessorJob < ApplicationJob
       actor:      event["user"],
       details:    { source: "slack_events" }
     )
+
+    sync_files(ticket, event["files"]) if event["files"].present?
 
     TagTicketJob.perform_later(ticket.id)
 
@@ -105,6 +107,18 @@ class SlackEventProcessorJob < ApplicationJob
         event_type: "status_change",
         actor:      resolved_name || event["user"],
         details:    { from: "pending_info", to: "in_progress", reason: "requester_replied" }
+      )
+    end
+  end
+
+  def sync_files(ticket, files)
+    files.each do |file|
+      next if ticket.attachments.exists?(file_url: file["url_private"])
+      ticket.attachments.create!(
+        file_url:  file["url_private"],
+        file_type: file["mimetype"],
+        file_name: file["name"],
+        thumb_url: file["thumb_360"] || file["thumb_80"]
       )
     end
   end

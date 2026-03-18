@@ -174,12 +174,12 @@
         <div class="mt-4 flex flex-wrap gap-3">
           <% @ticket.attachments.each do |attachment| %>
             <% if attachment.file_type&.start_with?("image/") %>
-              <%= link_to attachment.file_url, target: "_blank", rel: "noopener" do %>
-                <img src="<%= attachment.thumb_url || attachment.file_url %>" alt="<%= attachment.file_name %>"
+              <%= link_to attachment_path(attachment), target: "_blank", rel: "noopener" do %>
+                <img src="<%= attachment_path(attachment) %>" alt="<%= attachment.file_name %>"
                      class="rounded-lg max-h-48 border border-border hover:border-ring transition-colors" />
               <% end %>
             <% else %>
-              <%= link_to attachment.file_url, target: "_blank", rel: "noopener",
+              <%= link_to attachment_path(attachment), target: "_blank", rel: "noopener",
                   class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" do %>
                 📎 <%= attachment.file_name %>
               <% end %>
