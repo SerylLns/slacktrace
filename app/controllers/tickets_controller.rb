@@ -45,6 +45,8 @@ class TicketsController < ApplicationController
         status:       t.status,
         priority:     t.priority,
         channel_name: t.channel_name,
+        client:       t.client,
+        assigned_to:  t.assigned_to,
         tags:         t.tags
       }
     }
@@ -68,6 +70,11 @@ class TicketsController < ApplicationController
     @events   = @ticket.events.order(created_at: :desc)
     @users    = User.order(:name)
     @markdown = build_markdown(@ticket)
+
+    ordered_ids = Ticket.not_snoozed.default_order.pluck(:id)
+    idx = ordered_ids.index(@ticket.id)
+    @prev_ticket_id = ordered_ids[idx - 1] if idx && idx > 0
+    @next_ticket_id = ordered_ids[idx + 1] if idx
   end
 
   def resolve

@@ -117,6 +117,35 @@
     <% end %>
   <% end %>
 
+  <!-- Mon résumé -->
+  <% if @my_tickets.any? %>
+    <%= render RubyUI::Card.new(class: "mb-8") do %>
+      <div class="px-6 py-4 flex items-center justify-between">
+        <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground") { "👤 Mes tickets" } %>
+        <%= link_to "Voir tous →", tickets_path(agent: current_user.name), class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+      </div>
+      <%= render RubyUI::Separator.new %>
+      <div class="divide-y divide-border">
+        <% @my_tickets.each do |ticket| %>
+          <div class="px-6 py-3 flex items-center justify-between hover:bg-muted/20 transition-colors">
+            <div class="flex-1 min-w-0">
+              <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground truncate") { ticket.display_user_name } %>
+              <% if ticket.client.present? %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate") { ticket.client } %>
+              <% end %>
+            </div>
+            <div class="ml-4 flex items-center gap-2 shrink-0">
+              <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
+              <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
+              <%= render RubyUI::Text.new(size: "xs", weight: "muted") { time_ago_in_words(ticket.created_at) } %>
+              <%= link_to "→", ticket_path(ticket), class: "text-xs text-primary hover:underline" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
   <!-- Recent Tickets -->
   <%= render RubyUI::Card.new do %>
     <div class="px-6 py-4 flex items-center justify-between">

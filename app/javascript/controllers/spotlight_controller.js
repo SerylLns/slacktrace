@@ -82,14 +82,16 @@ export default class extends Controller {
     this.resultsTarget.innerHTML = tickets.map(t => `
       <a href="${t.url}" data-result class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors cursor-pointer">
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 mb-0.5">
+          <div class="flex items-center gap-2 mb-0.5 flex-wrap">
             <span class="text-sm font-medium text-foreground">${t.user_name}</span>
+            ${t.client ? `<span class="text-xs font-medium text-foreground/70">${t.client}</span>` : ""}
             ${t.channel_name ? `<span class="text-xs text-muted-foreground">#${t.channel_name}</span>` : ""}
           </div>
           <p class="text-xs text-muted-foreground truncate">${t.text || ""}</p>
+          ${t.assigned_to ? `<p class="text-xs text-muted-foreground/60 mt-0.5">👤 ${t.assigned_to}</p>` : ""}
         </div>
         <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-          ${(t.tags || []).map(tag => `<span class="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">#${tag}</span>`).join("")}
+          ${(t.tags || []).slice(0, 2).map(tag => `<span class="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">#${tag}</span>`).join("")}
           <span class="text-xs text-muted-foreground">${STATUS_LABELS[t.status] || t.status}</span>
         </div>
       </a>

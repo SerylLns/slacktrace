@@ -1,7 +1,27 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-  <div class="mb-6 flex items-center justify-between">
-    <%= link_to "← Retour aux tickets", tickets_path, class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+  <div class="mb-6 flex items-center justify-between" data-controller="shortcuts"
+       data-shortcuts-prev-url-value="<%= @prev_ticket_id ? ticket_path(@prev_ticket_id) : "" %>"
+       data-shortcuts-next-url-value="<%= @next_ticket_id ? ticket_path(@next_ticket_id) : "" %>">
+    <div class="flex items-center gap-3">
+      <%= link_to "← Retour", tickets_path, class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+      <div class="flex items-center gap-1">
+        <% if @prev_ticket_id %>
+          <%= link_to ticket_path(@prev_ticket_id), class: "p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors", title: "Ticket précédent (k)" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          <% end %>
+        <% else %>
+          <span class="p-1 text-muted-foreground/30"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></span>
+        <% end %>
+        <% if @next_ticket_id %>
+          <%= link_to ticket_path(@next_ticket_id), class: "p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors", title: "Ticket suivant (j)" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <% end %>
+        <% else %>
+          <span class="p-1 text-muted-foreground/30"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></span>
+        <% end %>
+      </div>
+    </div>
 
     <div data-controller="clipboard">
       <textarea data-clipboard-target="source" class="hidden"><%= @markdown %></textarea>

@@ -4,9 +4,8 @@
 
       <!-- Left: Brand + Nav -->
       <div class="flex items-center gap-6 shrink-0">
-        <%= link_to root_path, class: "flex items-center gap-2 text-base font-semibold text-foreground" do %>
-          <span>💬</span>
-          <span>SlackTrace</span>
+        <%= link_to root_path do %>
+          <img src="/icon.png" alt="SlackTrace" class="h-10 w-10 object-contain" />
         <% end %>
         <div class="hidden md:flex items-center gap-1">
           <%= link_to "Dashboard", root_path,

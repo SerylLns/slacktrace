@@ -1,7 +1,183 @@
-<div class="min-h-screen flex items-center justify-center bg-surface">
+<style>
+  @keyframes evo-ll { from{transform:rotate(-25deg)} to{transform:rotate(25deg)} }
+  @keyframes evo-lr { from{transform:rotate(25deg)} to{transform:rotate(-25deg)} }
+  @keyframes evo-al { from{transform:rotate(20deg)} to{transform:rotate(-20deg)} }
+  @keyframes evo-ar { from{transform:rotate(-20deg)} to{transform:rotate(20deg)} }
+  .evo-ll { animation:evo-ll .65s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:top center; }
+  .evo-lr { animation:evo-lr .65s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:top center; }
+  .evo-al { animation:evo-al .65s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:top center; }
+  .evo-ar { animation:evo-ar .65s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:top center; }
+
+  @keyframes evo-monkey { 0%,30%{opacity:1} 38%,97%{opacity:0} 100%{opacity:0} }
+  @keyframes evo-human  { 0%,30%{opacity:0} 38%,63%{opacity:1} 71%,100%{opacity:0} }
+  @keyframes evo-robot  { 0%,63%{opacity:0} 71%,94%{opacity:1} 100%{opacity:0} }
+  .evo-m { animation:evo-monkey 9s ease-in-out infinite; }
+  .evo-h { animation:evo-human  9s ease-in-out infinite; opacity:0; }
+  .evo-r { animation:evo-robot  9s ease-in-out infinite; opacity:0; }
+
+  @keyframes evo-dot-m { 0%,30%{opacity:1;transform:scale(1.3)} 38%,100%{opacity:.35;transform:scale(1)} }
+  @keyframes evo-dot-h { 0%,30%{opacity:.35;transform:scale(1)} 38%,63%{opacity:1;transform:scale(1.3)} 71%,100%{opacity:.35;transform:scale(1)} }
+  @keyframes evo-dot-r { 0%,63%{opacity:.35;transform:scale(1)} 71%,94%{opacity:1;transform:scale(1.3)} 100%{opacity:.35;transform:scale(1)} }
+  .evo-dm { animation:evo-dot-m 9s ease-in-out infinite; }
+  .evo-dh { animation:evo-dot-h 9s ease-in-out infinite; }
+  .evo-dr { animation:evo-dot-r 9s ease-in-out infinite; }
+
+  @keyframes evo-walk { 0%,100%{transform:translateX(-32px)} 50%{transform:translateX(32px)} }
+  .evo-stage { animation:evo-walk 3.2s ease-in-out infinite; }
+</style>
+
+<div class="min-h-screen flex flex-col items-center justify-center bg-surface gap-6">
+
+  <!-- Evolution animation -->
+  <div class="flex flex-col items-center gap-3 select-none">
+    <div style="position:relative;width:150px;height:140px;overflow:visible" class="evo-stage">
+
+      <!-- MONKEY -->
+      <svg class="evo-m" viewBox="0 0 80 125" style="position:absolute;inset:0;width:100%;height:100%">
+        <ellipse cx="40" cy="122" rx="17" ry="3" fill="rgba(160,112,64,.2)"/>
+        <!-- tail -->
+        <path d="M53 78 Q72 66 68 86 Q64 99 56 96" stroke="#A07040" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <!-- body (hunched) -->
+        <ellipse cx="40" cy="74" rx="15" ry="19" fill="#A07040" transform="rotate(-8 40 74)"/>
+        <!-- head -->
+        <circle cx="37" cy="37" r="17" fill="#A07040"/>
+        <!-- muzzle -->
+        <ellipse cx="37" cy="45" rx="11" ry="9" fill="#D4A870"/>
+        <circle cx="34" cy="47" r="1.5" fill="#8B5A28" opacity=".7"/>
+        <circle cx="40" cy="47" r="1.5" fill="#8B5A28" opacity=".7"/>
+        <!-- eyes -->
+        <circle cx="31" cy="36" r="3.5" fill="#180f05"/>
+        <circle cx="43" cy="36" r="3.5" fill="#180f05"/>
+        <circle cx="32" cy="35" r="1.2" fill="white"/>
+        <circle cx="44" cy="35" r="1.2" fill="white"/>
+        <!-- ears -->
+        <circle cx="20" cy="38" r="9" fill="#A07040"/>
+        <circle cx="20" cy="38" r="5.5" fill="#D4A870"/>
+        <circle cx="54" cy="38" r="9" fill="#A07040"/>
+        <circle cx="54" cy="38" r="5.5" fill="#D4A870"/>
+        <!-- left arm (long) -->
+        <g class="evo-al">
+          <path d="M27 57 Q17 71 15 87" stroke="#A07040" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <circle cx="15" cy="88" r="5.5" fill="#A07040"/>
+        </g>
+        <!-- right arm (long) -->
+        <g class="evo-ar">
+          <path d="M53 57 Q63 71 65 87" stroke="#A07040" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <circle cx="65" cy="88" r="5.5" fill="#A07040"/>
+        </g>
+        <!-- left leg -->
+        <g class="evo-ll">
+          <path d="M33 89 Q31 103 30 114" stroke="#8B5A28" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <ellipse cx="29" cy="116" rx="8" ry="4" fill="#6B4018"/>
+        </g>
+        <!-- right leg -->
+        <g class="evo-lr">
+          <path d="M47 89 Q49 103 50 114" stroke="#8B5A28" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <ellipse cx="51" cy="116" rx="8" ry="4" fill="#6B4018"/>
+        </g>
+      </svg>
+
+      <!-- HUMAN -->
+      <svg class="evo-h" viewBox="0 0 80 125" style="position:absolute;inset:0;width:100%;height:100%">
+        <ellipse cx="40" cy="122" rx="17" ry="3" fill="rgba(74,127,165,.2)"/>
+        <!-- body -->
+        <rect x="27" y="50" width="26" height="33" rx="5" fill="#4A7FA5"/>
+        <!-- head -->
+        <circle cx="40" cy="29" r="17" fill="#E8C89A"/>
+        <!-- hair -->
+        <path d="M23 27 Q23 12 40 11 Q57 12 57 27" fill="#4A2E0E"/>
+        <!-- eyes -->
+        <circle cx="35" cy="28" r="3" fill="#2A4A7A"/>
+        <circle cx="45" cy="28" r="3" fill="#2A4A7A"/>
+        <circle cx="36" cy="27" r="1" fill="white"/>
+        <circle cx="46" cy="27" r="1" fill="white"/>
+        <!-- nose -->
+        <path d="M39 33 Q40 36 41 33" stroke="#C09070" stroke-width="1.5" fill="none"/>
+        <!-- mouth -->
+        <path d="M36 38 Q40 42 44 38" stroke="#B07060" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <!-- neck -->
+        <rect x="37" y="44" width="6" height="8" rx="3" fill="#E8C89A"/>
+        <!-- left arm -->
+        <g class="evo-al">
+          <rect x="17" y="50" width="11" height="28" rx="5" fill="#4A7FA5"/>
+          <rect x="18" y="75" width="9" height="10" rx="4" fill="#E8C89A"/>
+        </g>
+        <!-- right arm -->
+        <g class="evo-ar">
+          <rect x="52" y="50" width="11" height="28" rx="5" fill="#4A7FA5"/>
+          <rect x="53" y="75" width="9" height="10" rx="4" fill="#E8C89A"/>
+        </g>
+        <!-- pants -->
+        <rect x="27" y="79" width="26" height="7" rx="3" fill="#2C4070"/>
+        <!-- left leg -->
+        <g class="evo-ll">
+          <rect x="27" y="83" width="12" height="28" rx="5" fill="#2C4070"/>
+          <rect x="25" y="108" width="15" height="7" rx="3" fill="#1A1A2E"/>
+        </g>
+        <!-- right leg -->
+        <g class="evo-lr">
+          <rect x="41" y="83" width="12" height="28" rx="5" fill="#2C4070"/>
+          <rect x="40" y="108" width="15" height="7" rx="3" fill="#1A1A2E"/>
+        </g>
+      </svg>
+
+      <!-- ROBOT -->
+      <svg class="evo-r" viewBox="0 0 80 125" style="position:absolute;inset:0;width:100%;height:100%">
+        <ellipse cx="40" cy="122" rx="17" ry="3" fill="rgba(106,122,154,.25)"/>
+        <!-- antenna -->
+        <line x1="40" y1="4" x2="40" y2="14" stroke="#8090A8" stroke-width="2.5"/>
+        <circle cx="40" cy="3.5" r="3.5" fill="#6EC6FF"/>
+        <!-- head -->
+        <rect x="23" y="13" width="34" height="27" rx="5" fill="#8090A8"/>
+        <!-- visor -->
+        <rect x="26" y="17" width="28" height="15" rx="3" fill="#1A2A3A"/>
+        <!-- glowing eyes -->
+        <circle cx="35" cy="24.5" r="4.5" fill="#00C8FF" opacity=".9"/>
+        <circle cx="45" cy="24.5" r="4.5" fill="#00C8FF" opacity=".9"/>
+        <circle cx="35" cy="24.5" r="2" fill="white"/>
+        <circle cx="45" cy="24.5" r="2" fill="white"/>
+        <!-- LED mouth -->
+        <rect x="31" y="29" width="18" height="3" rx="1.5" fill="#00FF88" opacity=".85"/>
+        <!-- neck -->
+        <rect x="37" y="39" width="6" height="8" fill="#6070A0"/>
+        <!-- body -->
+        <rect x="21" y="46" width="38" height="33" rx="4" fill="#6A7A9A"/>
+        <!-- chest panel -->
+        <rect x="27" y="52" width="26" height="19" rx="3" fill="#4A5A7A"/>
+        <!-- status lights -->
+        <circle cx="34" cy="60" r="3" fill="#FF4040" opacity=".9"/>
+        <circle cx="40" cy="60" r="3" fill="#FFCC00" opacity=".9"/>
+        <circle cx="46" cy="60" r="3" fill="#40FF80" opacity=".9"/>
+        <!-- left arm -->
+        <g class="evo-al">
+          <rect x="9" y="47" width="13" height="25" rx="4" fill="#6A7A9A"/>
+          <rect x="8" y="70" width="15" height="9" rx="3" fill="#8090A8"/>
+        </g>
+        <!-- right arm -->
+        <g class="evo-ar">
+          <rect x="58" y="47" width="13" height="25" rx="4" fill="#6A7A9A"/>
+          <rect x="57" y="70" width="15" height="9" rx="3" fill="#8090A8"/>
+        </g>
+        <!-- left leg -->
+        <g class="evo-ll">
+          <rect x="23" y="77" width="14" height="30" rx="4" fill="#4A5A7A"/>
+          <rect x="21" y="104" width="17" height="8" rx="3" fill="#3A4A6A"/>
+        </g>
+        <!-- right leg -->
+        <g class="evo-lr">
+          <rect x="43" y="77" width="14" height="30" rx="4" fill="#4A5A7A"/>
+          <rect x="42" y="104" width="17" height="8" rx="3" fill="#3A4A6A"/>
+        </g>
+      </svg>
+    </div>
+
+  </div>
+
+  <!-- Login card -->
   <%= render RubyUI::Card.new(class: "max-w-md w-full p-8 space-y-6") do %>
     <div class="text-center">
-      <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "💬 SlackTrace" } %>
+      <img src="/icon.png" alt="SlackTrace" class="h-12 w-12 object-contain mx-auto mb-3" />
+      <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "SlackTrace" } %>
       <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "mt-1") { "Connectez-vous pour accéder au dashboard" } %>
     </div>
 

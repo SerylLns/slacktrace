@@ -16,8 +16,11 @@ class Ticket < ApplicationRecord
 
   scope :search_with_tags, ->(q) {
     return none if q.blank?
+    like = "%#{sanitize_sql_like(q)}%"
     where(id: search(q).select(:id))
-      .or(where("array_to_string(tags, ' ') ILIKE ?", "%#{sanitize_sql_like(q)}%"))
+      .or(where("array_to_string(tags, ' ') ILIKE ?", like))
+      .or(where("client ILIKE ?", like))
+      .or(where("assigned_to ILIKE ?", like))
   }
 
   scope :by_status,   ->(status)   { where(status: status)         if status.present? }
