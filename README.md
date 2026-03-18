@@ -1,116 +1,138 @@
 # SlackTrace
 
-Transforme les messages Slack de tes canaux support en tickets traçables. Assigne, priorise, réponds et résous directement depuis une interface web — tout se synchronise en temps réel sur Slack.
+Turn your Slack support channels into a fully-featured ticket management system. Assign, prioritize, reply, and resolve tickets directly from the web interface — everything syncs back to Slack in real time.
 
-**Stack** : Rails 8.1 · PostgreSQL · Solid Queue · Solid Cache · Solid Cable · Gemini AI
+**Stack:** Rails 8.1 · PostgreSQL · Solid Queue · Solid Cache · Solid Cable · Gemini AI
 
 ---
 
-## Prérequis
+## Features
+
+- **Automatic ticket creation** from Slack messages — with AI-powered priority detection and auto-tagging (Gemini)
+- **Full ticket lifecycle** — assign, take ownership, request info, resolve, reopen, snooze
+- **Internal notes** — team-only comments, not posted to Slack
+- **Quick reply** from the ticket list without leaving the page
+- **Board view** — tickets grouped by agent with SLA indicators
+- **Configurable SLA** per priority level with dashboard alerts
+- **Fuzzy search** — accent-insensitive, typo-tolerant (pg_trgm)
+- **Slack image attachments** proxied and displayed inline
+- **Browser notifications** for new incoming tickets
+- **Email reminders** when snoozed tickets wake up
+- **Keyboard shortcuts** — `j`/`k` next/prev, `r` reply, `b` back, `⌘K` search
+
+---
+
+## Requirements
 
 - Ruby 3.4.8
-- PostgreSQL 14+
-- Un workspace Slack avec droits d'administration
+- PostgreSQL 16+
+- A Slack workspace with admin rights
 
 ---
 
-## 1. Créer l'application Slack
+## 1. Create the Slack App
 
-### 1.1 Créer l'app
+### 1.1 Create the app
 
-1. Va sur [api.slack.com/apps](https://api.slack.com/apps)
-2. Clique **Create New App** → **From scratch**
-3. Donne un nom (ex: `SlackTrace`) et sélectionne ton workspace
-4. Clique **Create App**
+1. Go to [api.slack.com/apps](https://api.slack.com/apps)
+2. Click **Create New App** → **From scratch**
+3. Name it (e.g. `SlackTrace`) and select your workspace
+4. Click **Create App**
 
-### 1.2 Configurer les permissions (OAuth Scopes)
+### 1.2 Configure OAuth Scopes
 
-Dans **OAuth & Permissions** → **Bot Token Scopes**, ajoute :
+In **OAuth & Permissions** → **Bot Token Scopes**, add:
 
-| Scope | Utilité |
+| Scope | Purpose |
 |-------|---------|
-| `channels:history` | Lire les messages des canaux publics |
-| `channels:read` | Lister les canaux |
-| `chat:write` | Poster des messages dans les threads |
-| `reactions:read` | Lire les réactions emoji |
-| `reactions:write` | Ajouter/retirer des réactions |
-| `users:read` | Résoudre les noms des utilisateurs |
-| `groups:history` | Lire les messages des canaux privés (optionnel) |
+| `channels:history` | Read messages from public channels |
+| `channels:read` | List channels |
+| `chat:write` | Post messages in threads |
+| `reactions:read` | Read emoji reactions |
+| `reactions:write` | Add/remove reactions |
+| `users:read` | Resolve user display names |
+| `groups:history` | Read private channel messages (optional) |
 
-### 1.3 Activer les Event Subscriptions
+### 1.3 Enable Event Subscriptions
 
-Dans **Event Subscriptions** :
+In **Event Subscriptions**:
 
-1. Active **Enable Events**
-2. **Request URL** : `https://ton-domaine.com/slack/events`
-   - Slack va envoyer une requête de vérification — l'app doit être déployée pour valider
-3. Dans **Subscribe to bot events**, ajoute :
+1. Toggle **Enable Events** on
+2. Set **Request URL** to `https://your-domain.com/slack/events`
+   - Slack will send a verification request — your app must be deployed to validate
+3. Under **Subscribe to bot events**, add:
    - `message.channels`
    - `reaction_added`
    - `reaction_removed`
 
-### 1.4 Installer l'app dans le workspace
+### 1.4 Install the app
 
-1. Va dans **Install App**
-2. Clique **Install to Workspace** → Autoriser
-3. Copie le **Bot User OAuth Token** (`xoxb-...`) → c'est ton `SLACK_BOT_TOKEN`
+1. Go to **Install App**
+2. Click **Install to Workspace** → Allow
+3. Copy the **Bot User OAuth Token** (`xoxb-...`) → this is your `SLACK_BOT_TOKEN`
 
-### 1.5 Récupérer le Signing Secret
+### 1.5 Get the Signing Secret
 
-Dans **Basic Information** → **App Credentials** → copie le **Signing Secret** → c'est ton `SLACK_SIGNING_SECRET`
+In **Basic Information** → **App Credentials** → copy the **Signing Secret** → this is your `SLACK_SIGNING_SECRET`
 
-### 1.6 Inviter le bot dans les canaux
+### 1.6 Invite the bot to your channels
 
-Dans chaque canal Slack que tu veux surveiller :
+In each Slack channel you want to monitor:
 
 ```
 /invite @SlackTrace
 ```
 
-Puis récupère l'ID du canal (clic droit sur le canal → **Copy link** → l'ID est le code en `C...` à la fin) → c'est ton `SLACK_CHANNEL_ID`.
+Then get the channel ID (right-click the channel → **Copy link** → the ID is the `C...` code at the end) → this is your `SLACK_CHANNEL_ID`.
 
 ---
 
-## 2. Installation locale
+## 2. Local Setup
 
 ```bash
-git clone <repo>
+git clone https://github.com/SerylLns/slacktrace
 cd slacktrace
 cp .env.example .env
 ```
 
-Remplis `.env` :
+Fill in `.env`:
 
 ```bash
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
 SLACK_CHANNEL_ID=C...
-SLACK_WORKSPACE=monworkspace     # ton sous-domaine slack.com (pour les liens)
-GEMINI_API_KEY=...               # api.google.com/gemini
-USESEND_API_KEY=...              # usesend.com
+SLACK_WORKSPACE=yourworkspace   # your slack.com subdomain (for message links)
+GEMINI_API_KEY=...              # aistudio.google.com
+USESEND_API_KEY=...             # usesend.com
 APP_HOST=localhost:3000
 ```
 
 ```bash
 bundle install
 bin/rails db:create db:migrate
-bin/rails db:seed                # crée le premier compte admin
 bin/dev
 ```
 
-L'app est disponible sur [http://localhost:3000](http://localhost:3000).
+App is available at [http://localhost:3000](http://localhost:3000).
+
+Create your first admin:
+
+```bash
+bin/rails console
+User.create!(name: "Your Name", email: "you@example.com", password: "yourpassword", role: :admin)
+```
 
 ---
 
-## 3. Déploiement avec Dokploy
+## 3. Deploy with Dokploy
 
-### 3.1 Variables d'environnement à configurer dans Dokploy
+### 3.1 Environment variables
 
 ```bash
-RAILS_MASTER_KEY=           # contenu de config/master.key
-POSTGRES_PASSWORD=          # mot de passe fort pour la DB
+RAILS_MASTER_KEY=           # contents of config/master.key
+POSTGRES_PASSWORD=          # strong password for the DB
 RAILS_ENV=production
-APP_HOST=ton-domaine.com
+APP_HOST=your-domain.com
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
 SLACK_CHANNEL_ID=C...
@@ -120,32 +142,32 @@ USESEND_API_KEY=...
 SOLID_QUEUE_IN_PUMA=true
 ```
 
-### 3.2 Déployer
+### 3.2 Deploy
 
-1. Dans Dokploy → **New Service** → **Application** → connecte le repo Git
-2. Type de déploiement : **Docker Compose**
-3. Colle les variables d'environnement ci-dessus
-4. Clique **Deploy**
+1. In Dokploy → **New Service** → **Application** → connect your Git repo
+2. Deployment type: **Docker Compose**
+3. Paste the environment variables above
+4. Click **Deploy**
 
-Au premier démarrage, PostgreSQL crée automatiquement les 4 bases nécessaires (`slacktrace_production`, `_cache`, `_queue`, `_cable`) via `docker/init-db.sql`.
+On first boot, PostgreSQL automatically creates the 4 required databases (`slacktrace_production`, `_cache`, `_queue`, `_cable`) via `docker/init-db.sql`.
 
-### 3.3 Après le premier déploiement
+### 3.3 After first deployment
 
-Configure l'URL des events Slack avec ton domaine (voir étape 1.3) et valide la vérification Slack.
+Set the Slack Events URL to your domain (see step 1.3) and validate the Slack verification request.
 
 ---
 
-## 4. Chiffrement des settings
+## 4. Encryption setup
 
-Génère les clés de chiffrement pour la table `settings` (tokens stockés en DB) :
+Generate encryption keys for the `settings` table (API tokens stored in DB):
 
 ```bash
 bin/rails db:encryption:init
-# → copie l'output dans :
+# → paste the output into:
 VISUAL="nano" bin/rails credentials:edit
 ```
 
-Puis migre les données existantes :
+Then run migrations:
 
 ```bash
 bin/rails db:migrate
@@ -153,47 +175,46 @@ bin/rails db:migrate
 
 ---
 
-## 5. Créer le premier admin
-
-```bash
-bin/rails console
-User.create!(name: "Ton Nom", email: "toi@example.com", password: "motdepasse", role: :admin)
-```
-
-Ou via le seed si configuré.
-
----
-
 ## Architecture
 
 ```
 Slack ──webhook──▶ /slack/events ──▶ SlackEventProcessorJob
-                                          ├─ nouveau message → Ticket + TagTicketJob (Gemini)
-                                          ├─ reply thread   → TicketComment
-                                          └─ réaction emoji → changement de statut
+                                          ├─ new message  → Ticket + TagTicketJob (Gemini)
+                                          ├─ thread reply → TicketComment
+                                          └─ emoji reaction → status change
 
-Polling (Solid Queue)
-  └─ SlackPollJob (toutes les minutes) → sync incrémentale des canaux
+Background (Solid Queue)
+  ├─ SlackPollJob      — incremental channel sync (every minute)
+  ├─ SnoozeWakeupJob   — wake up snoozed tickets (every 5 min)
+  ├─ SlackDigestJob    — daily digest at 9am
+  └─ TokenHealthCheckJob — hourly Slack token check
 
-Interface web
-  ├─ Dashboard  : stats, graphiques, tendances
-  ├─ /tickets   : liste filtrée + actions rapides
-  └─ /tickets/:id : détail, réponse, historique
+Web interface
+  ├─ Dashboard   : stats, charts, SLA alerts, trends
+  ├─ /tickets    : filtered list + quick reply + fuzzy search
+  ├─ /tickets/:id : detail, reply, internal notes, snooze, history
+  └─ /tickets/board : kanban by agent
 ```
 
 ---
 
-## Variables d'environnement — référence complète
+## Environment variables
 
-| Variable | Requis | Description |
-|----------|--------|-------------|
-| `SLACK_BOT_TOKEN` | ✅ | Token bot `xoxb-...` |
-| `SLACK_SIGNING_SECRET` | ✅ | Pour vérifier les webhooks |
-| `RAILS_MASTER_KEY` | ✅ | Clé de déchiffrement des credentials |
-| `POSTGRES_PASSWORD` | ✅ (Docker) | Mot de passe PostgreSQL |
-| `APP_HOST` | ✅ | Domaine de l'app (sans `https://`) |
-| `SLACK_CHANNEL_ID` | ✅ | Canal(s) à surveiller (`C...`) |
-| `SLACK_WORKSPACE` | ✅ | Sous-domaine Slack pour les liens |
-| `GEMINI_API_KEY` | ✅ | Auto-tagging des tickets |
-| `USESEND_API_KEY` | ✅ | Envoi des emails d'invitation |
-| `SOLID_QUEUE_IN_PUMA` | prod | `"true"` pour lancer Solid Queue dans Puma |
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SLACK_BOT_TOKEN` | ✅ | Bot token `xoxb-...` |
+| `SLACK_SIGNING_SECRET` | ✅ | Webhook signature verification |
+| `RAILS_MASTER_KEY` | ✅ | Credentials decryption key |
+| `POSTGRES_PASSWORD` | ✅ (Docker) | PostgreSQL password |
+| `APP_HOST` | ✅ | App domain (without `https://`) |
+| `SLACK_CHANNEL_ID` | ✅ | Channel(s) to monitor (`C...`) |
+| `SLACK_WORKSPACE` | ✅ | Slack subdomain for message links |
+| `GEMINI_API_KEY` | ✅ | Auto-tagging via Gemini Flash |
+| `USESEND_API_KEY` | ✅ | Invitation emails |
+| `SOLID_QUEUE_IN_PUMA` | prod | Set to `"true"` to run Solid Queue inside Puma |
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
