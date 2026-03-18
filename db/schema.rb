@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_18_160002) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_18_170001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "settings", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -88,11 +89,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_18_160002) do
     t.datetime "updated_at", null: false
     t.string "user_id"
     t.string "user_name"
+    t.index ["assigned_to"], name: "idx_tickets_assigned_to_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["channel"], name: "index_tickets_on_channel"
+    t.index ["client"], name: "idx_tickets_client_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["client"], name: "index_tickets_on_client"
     t.index ["slack_ts"], name: "index_tickets_on_slack_ts", unique: true
     t.index ["status"], name: "index_tickets_on_status"
     t.index ["tags"], name: "index_tickets_on_tags", using: :gin
+    t.index ["text"], name: "idx_tickets_text_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["user_name"], name: "idx_tickets_user_name_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "users", force: :cascade do |t|

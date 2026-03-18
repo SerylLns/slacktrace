@@ -17,10 +17,29 @@ class Ticket < ApplicationRecord
   scope :search_with_tags, ->(q) {
     return none if q.blank?
     like = "%#{sanitize_sql_like(q)}%"
-    where(id: search(q).select(:id))
-      .or(where("array_to_string(tags, ' ') ILIKE ?", like))
-      .or(where("client ILIKE ?", like))
-      .or(where("assigned_to ILIKE ?", like))
+    sq   = sanitize_sql_for_conditions(["?", q])
+
+    # Fuzzy trigram sur les champs textuels + exact sur tags
+    fuzzy = where(
+      "similarity(tickets.text, :q) > 0.08
+       OR similarity(tickets.user_name, :q) > 0.15
+       OR similarity(COALESCE(tickets.client, ''), :q) > 0.2
+       OR similarity(COALESCE(tickets.assigned_to, ''), :q) > 0.2
+       OR array_to_string(tickets.tags, ' ') ILIKE :like",
+      q: q, like: like
+    )
+
+    # Trier par score de similarité décroissant
+    fuzzy.order(
+      Arel.sql(
+        "GREATEST(
+          similarity(tickets.text, #{connection.quote(q)}),
+          similarity(tickets.user_name, #{connection.quote(q)}),
+          similarity(COALESCE(tickets.client, ''), #{connection.quote(q)}),
+          similarity(COALESCE(tickets.assigned_to, ''), #{connection.quote(q)})
+        ) DESC"
+      )
+    )
   }
 
   scope :by_status,   ->(status)   { where(status: status)         if status.present? }

@@ -37,16 +37,29 @@ export default class extends Controller {
     this.modalTarget.classList.add("hidden")
   }
 
-  async search() {
+  search() {
+    clearTimeout(this._debounce)
+    this._debounce = setTimeout(() => this._doSearch(), 220)
+  }
+
+  async _doSearch() {
     const q = this.inputTarget.value.trim()
     if (q.length < 2) { this._renderEmpty(); return }
 
-    const res = await fetch(`/tickets/search?q=${encodeURIComponent(q)}`, {
-      headers: { "Accept": "application/json" }
-    })
-    const tickets = await res.json()
-    this._renderResults(tickets)
-    this._currentIndex = -1
+    this._abortController?.abort()
+    this._abortController = new AbortController()
+
+    try {
+      const res = await fetch(`/tickets/search?q=${encodeURIComponent(q)}`, {
+        headers: { "Accept": "application/json" },
+        signal: this._abortController.signal
+      })
+      const tickets = await res.json()
+      this._renderResults(tickets)
+      this._currentIndex = -1
+    } catch (e) {
+      if (e.name !== "AbortError") throw e
+    }
   }
 
   navigate(e) {
