@@ -1,0 +1,9 @@
+<%= render RubyUI::Card.new(class: "p-6") do %>
+  <div class="flex items-center justify-between">
+    <div>
+      <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-muted-foreground") { title } %>
+      <%= render RubyUI::Text.new(size: "3xl", weight: "bold", class: "mt-1 text-foreground") { count.to_s } %>
+    </div>
+    <span class="text-2xl"><%= icon %></span>
+  </div>
+<% end %>

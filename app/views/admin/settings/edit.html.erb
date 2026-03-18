@@ -1,0 +1,40 @@
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground mb-8") { "Paramètres Slack" } %>
+
+  <%= form_with url: admin_settings_path, method: :patch, class: "space-y-6" do %>
+    <%= render RubyUI::Card.new(class: "p-6 space-y-4") do %>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Bot Token" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "settings[slack_bot_token]", value: @settings[:slack_bot_token], placeholder: "xoxb-...") %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "OAuth & Permissions → Bot User OAuth Token" } %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Signing Secret" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "settings[slack_signing_secret]", value: @settings[:slack_signing_secret], placeholder: "...") %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "Basic Information → App Credentials → Signing Secret" } %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Channel ID" } %>
+        <%= render RubyUI::Input.new(type: :text, name: "settings[slack_channel_id]", value: @settings[:slack_channel_id], placeholder: "C0123456789") %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Workspace" } %>
+        <%= render RubyUI::Input.new(type: :text, name: "settings[slack_workspace]", value: @settings[:slack_workspace], placeholder: "monworkspace") %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "Utilisé pour les liens vers les messages Slack" } %>
+      </div>
+    <% end %>
+
+    <%= render RubyUI::Card.new(class: "p-6") do %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-3") { "URL à configurer dans Slack" } %>
+      <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-2") { "Event Subscriptions → Request URL :" } %>
+      <code class="block text-xs bg-muted text-primary px-3 py-2 rounded-md font-mono">
+        <%= request.base_url %>/slack/events
+      </code>
+    <% end %>
+
+    <button type="submit"
+            class="px-4 py-2 rounded-md text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+      Enregistrer
+    </button>
+  <% end %>
+</div>

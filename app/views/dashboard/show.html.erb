@@ -1,0 +1,70 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  <% unless slack_token_healthy? %>
+    <div class="bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-lg text-sm mb-6 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-danger animate-pulse"></span>
+      Token Slack expiré ou invalide — le polling est interrompu.
+      <% if current_user.admin? %>
+        <%= link_to "Mettre à jour →", edit_admin_settings_path, class: "text-danger font-medium ml-auto hover:underline" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground mb-8") { "Dashboard" } %>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+    <%= render partial: "dashboard/stat_card", locals: { title: "Ouverts",     count: @stats[:counts][:open],         icon: "📬" } %>
+    <%= render partial: "dashboard/stat_card", locals: { title: "En cours",    count: @stats[:counts][:in_progress],  icon: "👀" } %>
+    <%= render partial: "dashboard/stat_card", locals: { title: "En attente",  count: @stats[:counts][:pending_info], icon: "🔍" } %>
+    <%= render partial: "dashboard/stat_card", locals: { title: "Résolus",     count: @stats[:counts][:resolved],     icon: "✅" } %>
+    <%= render partial: "dashboard/stat_card", locals: { title: "Ignorés",     count: @stats[:counts][:ignored],      icon: "🚫" } %>
+    <%= render partial: "dashboard/stat_card", locals: { title: "Temps moyen", count: @stats[:avg_resolution_time] ? "#{@stats[:avg_resolution_time]}h" : "—", icon: "⏱️" } %>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <%= render RubyUI::Card.new(class: "p-6") do %>
+      <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground mb-4") { "Volume par jour" } %>
+      <%= line_chart @stats[:daily_volume], colors: ["#6366f1"], library: {
+        scales: { x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } } },
+        plugins: { legend: { display: false } }
+      } %>
+    <% end %>
+    <%= render RubyUI::Card.new(class: "p-6") do %>
+      <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground mb-4") { "Répartition par agent" } %>
+      <%= bar_chart @stats[:by_agent], colors: ["#6366f1"], library: {
+        scales: { x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } } }
+      } %>
+    <% end %>
+  </div>
+
+  <!-- Recent Tickets -->
+  <%= render RubyUI::Card.new do %>
+    <div class="px-6 py-4 flex items-center justify-between">
+      <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground") { "Tickets récents" } %>
+      <%= link_to "Voir tous →", tickets_path, class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+    </div>
+    <%= render RubyUI::Separator.new %>
+    <div class="divide-y divide-border">
+      <% @stats[:recent_tickets].each do |ticket| %>
+        <div class="px-6 py-4 flex items-center justify-between hover:bg-muted/20 transition-colors">
+          <div class="flex-1 min-w-0">
+            <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground truncate") { ticket.display_user_name } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate mt-0.5") { truncate(ticket.text, length: 100) } %>
+          </div>
+          <div class="ml-4 flex items-center gap-3 shrink-0">
+            <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted") { time_ago_in_words(ticket.created_at) } %>
+            <%= link_to "Voir →", ticket_path(ticket), class: "text-xs text-primary hover:underline" %>
+          </div>
+        </div>
+      <% end %>
+      <% if @stats[:recent_tickets].empty? %>
+        <div class="px-6 py-12 text-center">
+          <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "Aucun ticket pour le moment." } %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

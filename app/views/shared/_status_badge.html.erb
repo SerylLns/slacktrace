@@ -1,0 +1,17 @@
+<%
+  variants = {
+    "open"         => :blue,
+    "in_progress"  => :yellow,
+    "resolved"     => :green,
+    "ignored"      => :gray,
+    "pending_info" => :violet
+  }
+  labels = {
+    "open"         => "Ouvert",
+    "in_progress"  => "En cours",
+    "resolved"     => "Résolu",
+    "ignored"      => "Ignoré",
+    "pending_info" => "En attente"
+  }
+%>
+<%= render RubyUI::Badge.new(variant: variants[status] || :gray) { labels[status] || status } %>

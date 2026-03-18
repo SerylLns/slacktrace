@@ -1,0 +1,15 @@
+<%
+  variants = {
+    "high"          => :red,
+    "medium"        => :amber,
+    "low"           => :green,
+    "uncategorized" => :gray
+  }
+  labels = {
+    "high"          => "↑ High",
+    "medium"        => "→ Medium",
+    "low"           => "↓ Low",
+    "uncategorized" => "? —"
+  }
+%>
+<%= render RubyUI::Badge.new(variant: variants[priority] || :gray) { labels[priority] || priority } %>

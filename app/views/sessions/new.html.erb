@@ -1,0 +1,29 @@
+<div class="min-h-screen flex items-center justify-center bg-surface">
+  <%= render RubyUI::Card.new(class: "max-w-md w-full p-8 space-y-6") do %>
+    <div class="text-center">
+      <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "💬 SlackTrace" } %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "mt-1") { "Connectez-vous pour accéder au dashboard" } %>
+    </div>
+
+    <% if flash[:alert] %>
+      <div class="bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-lg text-sm">
+        <%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <%= form_with url: login_path, method: :post, class: "space-y-4" do %>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", for: "email", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Email" } %>
+        <%= render RubyUI::Input.new(type: :email, name: "email", id: "email", required: true, autofocus: true) %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", for: "password", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Mot de passe" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "password", id: "password", required: true) %>
+      </div>
+      <button type="submit"
+              class="w-full flex justify-center py-2 px-4 rounded-md text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-ring">
+        Se connecter
+      </button>
+    <% end %>
+  <% end %>
+</div>

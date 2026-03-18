@@ -1,0 +1,47 @@
+<nav class="bg-card border-b border-border">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-14 gap-4">
+
+      <!-- Left: Brand + Nav -->
+      <div class="flex items-center gap-6 shrink-0">
+        <%= link_to root_path, class: "flex items-center gap-2 text-base font-semibold text-foreground" do %>
+          <span>💬</span>
+          <span>SlackTrace</span>
+        <% end %>
+        <div class="hidden md:flex items-center gap-1">
+          <%= link_to "Dashboard", root_path,
+              class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == root_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+          <%= link_to "Tickets", tickets_path,
+              class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == tickets_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+          <%= link_to "Board", board_tickets_path,
+              class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == board_tickets_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+          <% if current_user.admin? %>
+            <%= link_to "Admin", edit_admin_settings_path,
+                class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path.start_with?('/admin') ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Center: Search -->
+      <button data-action="click->spotlight#open"
+              class="hidden md:flex flex-1 max-w-xs items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground border border-input rounded-md hover:text-foreground hover:bg-muted transition-colors">
+        <span class="flex-1 text-left">Rechercher...</span>
+        <kbd class="px-1 py-0.5 text-xs bg-muted rounded font-mono shrink-0">⌘K</kbd>
+      </button>
+
+      <!-- Right: User -->
+      <div class="flex items-center gap-3 shrink-0">
+        <% if slack_token_healthy? %>
+          <span class="w-1.5 h-1.5 rounded-full bg-success" title="Token Slack OK"></span>
+        <% else %>
+          <span class="w-1.5 h-1.5 rounded-full bg-danger animate-pulse" title="Token Slack expiré"></span>
+        <% end %>
+        <span class="text-sm text-muted-foreground"><%= current_user.name %></span>
+        <%= render RubyUI::Badge.new(variant: :outline, size: :sm) { current_user.role.humanize } %>
+        <%= button_to "Déconnexion", logout_path, method: :delete,
+            class: "text-xs text-muted-foreground hover:text-foreground transition-colors" %>
+      </div>
+
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "SlackTrace" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="SlackTrace">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="bg-surface text-foreground min-h-screen antialiased"
+        data-controller="spotlight"
+    <% if logged_in? %>
+      <%= render "shared/navbar" %>
+    <% end %>
+
+    <% if flash[:notice] %>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div class="bg-success/10 border border-success/20 text-success px-4 py-3 rounded-lg text-sm">
+          <%= flash[:notice] %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if flash[:alert] && logged_in? %>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div class="bg-danger/10 border border-danger/20 text-danger px-4 py-3 rounded-lg text-sm">
+          <%= flash[:alert] %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if logged_in? %>
+      <%= turbo_stream_from "tickets" %>
+      <div id="ticket_notifications"></div>
+
+      <!-- Spotlight / Fuzzy Finder -->
+      <div>
+        <div data-spotlight-target="backdrop"
+             data-action="click->spotlight#close"
+             class="hidden fixed inset-0 bg-black/60 z-40 backdrop-blur-sm"></div>
+
+        <div data-spotlight-target="modal"
+             class="hidden fixed top-1/4 left-1/2 -translate-x-1/2 w-full max-w-xl z-50">
+          <div class="mx-4 rounded-xl bg-card shadow-2xl overflow-hidden">
+            <div class="flex items-center gap-3 px-4 border-b border-border">
+              <span class="text-muted-foreground">🔍</span>
+              <input data-spotlight-target="input"
+                     data-action="input->spotlight#search keydown->spotlight#navigate"
+                     type="text" placeholder="Rechercher un ticket..."
+                     class="flex-1 py-4 bg-transparent text-foreground placeholder-muted-foreground focus:outline-none text-sm" />
+              <kbd class="text-xs text-muted-foreground border border-input px-1.5 py-0.5 rounded font-mono">esc</kbd>
+            </div>
+            <div data-spotlight-target="results" class="max-h-80 overflow-y-auto py-2">
+              <p class="px-4 py-8 text-center text-sm text-muted-foreground">Tapez pour rechercher...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+
+    <main>
+      <%= yield %>
+    </main>
+  </body>
+</html>

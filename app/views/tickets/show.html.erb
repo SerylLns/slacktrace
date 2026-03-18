@@ -1,0 +1,168 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  <div class="mb-6">
+    <%= link_to "← Retour aux tickets", tickets_path, class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+  </div>
+
+  <!-- Header -->
+  <%= render RubyUI::Card.new(class: "mb-6") do %>
+    <div class="px-6 py-4">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-2 flex-wrap">
+            <%= render partial: "shared/status_badge", locals: { status: @ticket.status } %>
+            <%= render partial: "shared/priority_badge", locals: { priority: @ticket.priority } %>
+            <% if @ticket.channel_name.present? %>
+              <%= render RubyUI::Badge.new(variant: :outline) { "##{@ticket.channel_name}" } %>
+            <% end %>
+          </div>
+          <%= render RubyUI::Heading.new(level: 1, size: 5, class: "text-foreground") { @ticket.display_user_name } %>
+          <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") do %>
+            #<%= @ticket.id %> · créé <%= time_ago_in_words(@ticket.created_at) %>
+            <% if @ticket.assigned_to.present? %> · assigné à <strong class="text-foreground"><%= @ticket.assigned_to %></strong><% end %>
+            <% if @ticket.resolved_at.present? %> · résolu le <%= @ticket.resolved_at.strftime("%d/%m %H:%M") %><% end %>
+          <% end %>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <% if @ticket.slack_message_url %>
+            <%= link_to @ticket.slack_message_url, target: "_blank", rel: "noopener",
+                class: "inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-input rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" do %>
+              Slack ↗
+            <% end %>
+          <% end %>
+          <% unless @ticket.resolved? %>
+            <% unless @ticket.in_progress? %>
+              <%= button_to "👀 Prendre en charge", assign_ticket_path(@ticket), method: :patch,
+                  class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-warning/10 text-warning ring-1 ring-warning/20 hover:bg-warning/20 transition-colors cursor-pointer" %>
+            <% end %>
+
+            <%= form_with url: delegate_ticket_path(@ticket), method: :patch, class: "inline-flex items-center gap-1" do |f| %>
+              <select name="agent_name" class="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none">
+                <option value="">Assigner à...</option>
+                <% @users.each do |user| %>
+                  <option value="<%= user.name %>" <%= "selected" if @ticket.assigned_to == user.name %>><%= user.name %></option>
+                <% end %>
+              </select>
+              <button type="submit" class="h-7 px-2 text-xs rounded-md border border-input text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">→</button>
+            <% end %>
+
+            <% unless @ticket.pending_info? %>
+              <%= button_to "🔍 Infos manquantes", pending_info_ticket_path(@ticket), method: :patch,
+                  class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20 hover:bg-violet-500/20 transition-colors cursor-pointer" %>
+            <% end %>
+            <%= button_to "✅ Résoudre", resolve_ticket_path(@ticket), method: :patch,
+                class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-success/10 text-success ring-1 ring-success/20 hover:bg-success/20 transition-colors cursor-pointer" %>
+          <% else %>
+            <%= button_to "🔄 Réouvrir", reopen_ticket_path(@ticket), method: :patch,
+                class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-info/10 text-info ring-1 ring-info/20 hover:bg-info/20 transition-colors cursor-pointer" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <%= render RubyUI::Separator.new %>
+
+    <!-- Message -->
+    <div class="px-6 py-5">
+      <%= render RubyUI::Text.new(size: "sm", class: "text-foreground whitespace-pre-wrap leading-relaxed") { @ticket.text } %>
+
+      <% if @ticket.attachments.any? %>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <% @ticket.attachments.each do |attachment| %>
+            <% if attachment.file_type&.start_with?("image/") %>
+              <%= link_to attachment.file_url, target: "_blank", rel: "noopener" do %>
+                <img src="<%= attachment.thumb_url || attachment.file_url %>" alt="<%= attachment.file_name %>"
+                     class="rounded-lg max-h-48 border border-border hover:border-ring transition-colors" />
+              <% end %>
+            <% else %>
+              <%= link_to attachment.file_url, target: "_blank", rel: "noopener",
+                  class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" do %>
+                📎 <%= attachment.file_name %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- Comments -->
+  <% if @ticket.comments.any? %>
+    <%= render RubyUI::Card.new(class: "mb-6") do %>
+      <div class="px-6 py-4 flex items-center justify-between">
+        <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground") { "Fil de discussion" } %>
+        <%= render RubyUI::Badge.new(variant: :outline) { @ticket.comments.count.to_s } %>
+      </div>
+      <%= render RubyUI::Separator.new %>
+      <div class="divide-y divide-border">
+        <% @ticket.comments.order(:created_at).each do |comment| %>
+          <div class="px-6 py-4">
+            <div class="flex items-center gap-2 mb-1.5">
+              <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { comment.user_name } %>
+              <%= render RubyUI::Text.new(size: "xs", weight: "muted") { time_ago_in_words(comment.created_at) } %>
+            </div>
+            <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "whitespace-pre-wrap") { comment.text } %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <!-- Reply -->
+  <%= render RubyUI::Card.new(class: "mb-6") do %>
+    <div class="px-6 py-4">
+      <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-3") { "Répondre dans le thread" } %>
+      <%= form_with url: reply_ticket_path(@ticket), method: :post do %>
+        <%= render RubyUI::Textarea.new(name: "text", placeholder: "Votre réponse...", rows: 3,
+              class: "w-full mb-3 resize-none") %>
+        <div class="flex items-center justify-between">
+          <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "Posté en tant que bot avec signature *#{current_user.name}*" } %>
+          <button type="submit"
+                  class="px-4 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+            Envoyer ↗
+          </button>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- Timeline -->
+  <%= render RubyUI::Card.new do %>
+    <div class="px-6 py-4">
+      <%= render RubyUI::Text.new(size: "xs", weight: "semibold", class: "text-muted-foreground uppercase tracking-wide") { "Historique" } %>
+    </div>
+    <%= render RubyUI::Separator.new %>
+    <div class="px-6 py-4">
+      <% if @events.any? %>
+        <ol class="relative border-l border-border ml-3 space-y-5">
+          <% @events.reject { |e| e.details["from"] == e.details["to"] }.each do |event| %>
+            <li class="ml-6">
+              <span class="absolute flex items-center justify-center w-6 h-6 bg-muted rounded-full -left-3 ring-4 ring-card text-xs">
+                <%= case event.event_type
+                    when "created"       then "📩"
+                    when "status_change" then "🔄"
+                    else "📝"
+                    end %>
+              </span>
+              <div class="flex items-center gap-2">
+                <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { event.event_type.humanize } %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted") { time_ago_in_words(event.created_at) } %>
+                <% if event.actor.present? %>
+                  <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "· #{event.actor}" } %>
+                <% end %>
+              </div>
+              <% if event.details["from"] && event.details["to"] %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-0.5") { "#{event.details["from"]} → #{event.details["to"]}" } %>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% else %>
+        <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "Aucun événement enregistré." } %>
+      <% end %>
+    </div>
+  <% end %>
+
+</div>

@@ -1,0 +1,125 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  <div class="flex items-center justify-between mb-6">
+    <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "Tickets" } %>
+    <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "#{@pagy.count} ticket(s)" } %>
+  </div>
+
+  <!-- Filters -->
+  <%= render RubyUI::Card.new(class: "p-4 mb-6", data: { controller: "filters" }) do %>
+    <%= form_with url: tickets_path, method: :get, data: { filters_target: "form", turbo_frame: "tickets_list" }, class: "flex flex-wrap gap-3 items-end" do %>
+
+      <div class="flex-1 min-w-[200px]">
+        <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Rechercher" } %>
+        <%= render RubyUI::Input.new(type: :text, name: "q", value: params[:q], placeholder: "Texte, nom...",
+              data: { filters_target: "search", action: "keydown->filters#searchKeydown" },
+              class: "h-9") %>
+      </div>
+
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Statut" } %>
+        <select name="status" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <option value="">Tous</option>
+          <% Ticket.statuses.keys.each do |s| %>
+            <option value="<%= s %>" <%= "selected" if @status == s %>><%= s.humanize %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Priorité" } %>
+        <select name="priority" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <option value="">Toutes</option>
+          <% Ticket.priorities.keys.each do |p| %>
+            <option value="<%= p %>" <%= "selected" if params[:priority] == p %>><%= p.humanize %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Assigné" } %>
+        <select name="agent" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <option value="">Tous</option>
+          <% @users.each do |user| %>
+            <option value="<%= user.name %>" <%= "selected" if params[:agent] == user.name %>><%= user.name %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <% if @channels.any? %>
+        <div>
+          <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Canal" } %>
+          <select name="channel" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <option value="">Tous</option>
+            <% @channels.each do |name, id| %>
+              <option value="<%= id %>" <%= "selected" if params[:channel] == id %>>#<%= name %></option>
+            <% end %>
+          </select>
+        </div>
+      <% end %>
+
+      <% if params[:q].present? || params[:status].present? || params[:agent].present? || params[:priority].present? || params[:channel].present? %>
+        <%= link_to "✕ Réinitialiser", tickets_path, class: "px-3 h-9 inline-flex items-center text-xs text-muted-foreground hover:text-foreground border border-input rounded-md transition-colors" %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <!-- Table -->
+  <%= turbo_frame_tag "tickets_list" do %>
+    <%= render RubyUI::Card.new do %>
+      <%= render RubyUI::Table.new do %>
+        <thead>
+          <%= render RubyUI::TableRow.new do %>
+            <%= render RubyUI::TableHead.new { "Utilisateur" } %>
+            <%= render RubyUI::TableHead.new { "Message" } %>
+            <%= render RubyUI::TableHead.new { "Canal" } %>
+            <%= render RubyUI::TableHead.new { "Priorité" } %>
+            <%= render RubyUI::TableHead.new { "Statut" } %>
+            <%= render RubyUI::TableHead.new { "Assigné" } %>
+            <%= render RubyUI::TableHead.new(class: "text-right") { "Date" } %>
+          <% end %>
+        </thead>
+        <tbody>
+          <% @tickets.each do |ticket| %>
+            <%= render RubyUI::TableRow.new(class: "cursor-pointer", data: { controller: "row", action: "click->row#navigate", row_url_value: ticket_path(ticket) }) do %>
+              <%= render RubyUI::TableCell.new do %>
+                <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { ticket.display_user_name(@slack_users_cache) } %>
+              <% end %>
+              <%= render RubyUI::TableCell.new(class: "max-w-xs") do %>
+                <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "truncate") { truncate(ticket.text, length: 80) } %>
+              <% end %>
+              <%= render RubyUI::TableCell.new do %>
+                <% if ticket.channel_name.present? %>
+                  <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "##{ticket.channel_name}" } %>
+                <% end %>
+              <% end %>
+              <%= render RubyUI::TableCell.new do %>
+                <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
+              <% end %>
+              <%= render RubyUI::TableCell.new do %>
+                <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
+              <% end %>
+              <%= render RubyUI::TableCell.new do %>
+                <%= render RubyUI::Text.new(size: "sm", weight: "muted") { ticket.assigned_to.presence || "—" } %>
+              <% end %>
+              <%= render RubyUI::TableCell.new(class: "text-right") do %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted", title: ticket.created_at.strftime("%d/%m/%Y %H:%M")) { time_ago_in_words(ticket.created_at) } %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <% if @tickets.empty? %>
+            <tr>
+              <td colspan="7" class="px-4 py-16 text-center">
+                <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "Aucun ticket ne correspond aux filtres." } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      <% end %>
+    <% end %>
+
+    <% if @pagy.pages > 1 %>
+      <nav class="mt-6 flex justify-center"><%== @pagy.series_nav %></nav>
+    <% end %>
+  <% end %>
+</div>

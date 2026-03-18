@@ -1,0 +1,13 @@
+<div class="fixed top-20 right-4 z-50 max-w-sm"
+     data-controller="notification"
+     data-notification-title-value="Nouveau ticket"
+     data-notification-body-value="<%= ticket.display_user_name %>: <%= truncate(ticket.text, length: 80) %>">
+  <%= link_to ticket_path(ticket), class: "block rounded-xl border bg-card shadow-lg p-4 hover:bg-muted/30 transition-colors" do %>
+    <div class="flex items-center gap-2 mb-1">
+      <span class="text-xs">📩</span>
+      <span class="text-sm font-medium text-foreground">Nouveau ticket</span>
+    </div>
+    <p class="text-sm text-muted-foreground"><%= ticket.display_user_name %></p>
+    <p class="text-xs text-muted-foreground truncate"><%= truncate(ticket.text, length: 80) %></p>
+  <% end %>
+</div>
