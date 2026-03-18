@@ -1,13 +1,20 @@
 class TicketsController < ApplicationController
   include Pagy::Method
 
-  before_action :set_ticket, only: [:show, :resolve, :assign, :delegate, :reopen, :pending_info, :reply, :update_tags, :update_priority]
+  before_action :set_ticket, only: [:show, :resolve, :assign, :delegate, :reopen, :pending_info, :reply, :update_tags, :update_priority, :snooze]
+  before_action only: [:resolve, :assign, :delegate, :reopen, :pending_info, :reply, :update_tags, :update_priority, :snooze] do
+    require_role(:admin, :agent)
+  end
 
   def index
     @status = params.key?(:status) ? params[:status].presence : "open"
 
-    tickets = Ticket.default_order
-    tickets = tickets.by_status(@status)             if @status.present?
+    if @status == "snoozed"
+      tickets = Ticket.snoozed.default_order
+    else
+      tickets = Ticket.not_snoozed.default_order
+      tickets = tickets.by_status(@status) if @status.present?
+    end
     tickets = tickets.by_priority(params[:priority]) if params[:priority].present?
     tickets = tickets.by_agent(params[:agent])       if params[:agent].present?
     tickets = tickets.by_channel(params[:channel])   if params[:channel].present?
@@ -16,10 +23,10 @@ class TicketsController < ApplicationController
 
     @pagy, @tickets = pagy(tickets, limit: 20)
 
-    user_ids = @tickets.map(&:user_id).compact.uniq
+    user_ids = @tickets.pluck(:user_id).compact.uniq
     @slack_users_cache = SlackUser.where(slack_user_id: user_ids)
-                                  .index_by(&:slack_user_id)
-                                  .transform_values(&:display_name)
+                                  .pluck(:slack_user_id, :display_name)
+                                  .to_h
 
     @users    = User.order(:name)
     @channels = Ticket.where.not(channel_name: nil).distinct.pluck(:channel, :channel_name)
@@ -58,8 +65,9 @@ class TicketsController < ApplicationController
   end
 
   def show
-    @events = @ticket.events.order(created_at: :desc)
-    @users  = User.order(:name)
+    @events   = @ticket.events.order(created_at: :desc)
+    @users    = User.order(:name)
+    @markdown = build_markdown(@ticket)
   end
 
   def resolve
@@ -139,15 +147,19 @@ class TicketsController < ApplicationController
     text = params[:text].to_s.strip
     return redirect_to ticket_path(@ticket), alert: "Message vide." if text.blank?
 
-    formatted = "💬 *#{current_user.name}* : #{text}"
+    internal = params[:internal] == "true"
 
-    client = Slack::Client.new
-    client.chat_post_message(channel: @ticket.channel, text: formatted, thread_ts: @ticket.slack_ts)
+    unless internal
+      formatted = "💬 *#{current_user.name}* : #{text}"
+      client = Slack::Client.new
+      client.chat_post_message(channel: @ticket.channel, text: formatted, thread_ts: @ticket.slack_ts)
+    end
 
     @ticket.comments.create!(
       slack_user_id: nil,
       user_name:     current_user.name,
-      text:          text
+      text:          text,
+      internal:      internal
     )
 
     # Si pending_info → repasse en in_progress
@@ -157,9 +169,33 @@ class TicketsController < ApplicationController
                              details: { from: "pending_info", to: "in_progress" })
     end
 
-    redirect_to ticket_path(@ticket), notice: "Réponse envoyée."
+    redirect_back(fallback_location: ticket_path(@ticket), notice: "Réponse envoyée.")
   rescue Slack::ApiError => e
-    redirect_to ticket_path(@ticket), alert: "Erreur Slack : #{e.message}"
+    redirect_back(fallback_location: ticket_path(@ticket), alert: "Erreur Slack : #{e.message}")
+  end
+
+  def snooze
+    until_time = case params[:duration]
+                 when "now"         then nil
+                 when "1h"         then 1.hour.from_now
+                 when "4h"         then 4.hours.from_now
+                 when "tomorrow"   then Date.tomorrow.beginning_of_day + 9.hours
+                 when "next_monday"
+                   days_until_monday = (1 - Date.today.wday) % 7
+                   days_until_monday = 7 if days_until_monday == 0
+                   Date.today.beginning_of_day + days_until_monday.days + 9.hours
+                 else              Time.zone.parse(params[:duration].to_s) rescue 4.hours.from_now
+                 end
+
+    @ticket.update!(snoozed_until: until_time)
+    if until_time.nil?
+      @ticket.events.create!(event_type: "snooze_cancelled", actor: current_user.name, details: {})
+      redirect_to ticket_path(@ticket), notice: "⏰ Ticket réveillé."
+    else
+      @ticket.events.create!(event_type: "snoozed", actor: current_user.name,
+                             details: { until: until_time.strftime("%d/%m à %H:%M") })
+      redirect_to ticket_path(@ticket), notice: "💤 Ticket en veille jusqu'au #{until_time.strftime("%d/%m à %H:%M")}."
+    end
   end
 
   def reopen
@@ -180,6 +216,35 @@ class TicketsController < ApplicationController
 
   def set_ticket
     @ticket = Ticket.find(params[:id])
+  end
+
+  def build_markdown(ticket)
+    lines = []
+    lines << "# Ticket ##{ticket.id} — #{ticket.display_user_name}"
+    lines << ""
+    meta = ["**Statut** : #{ticket.status.humanize}", "**Priorité** : #{ticket.priority.humanize}"]
+    meta << "**Canal** : ##{ticket.channel_name}" if ticket.channel_name.present?
+    meta << "**Client** : #{ticket.client}"        if ticket.client.present?
+    meta << "**Assigné à** : #{ticket.assigned_to}" if ticket.assigned_to.present?
+    meta << "**Créé** : #{ticket.created_at.strftime("%d/%m/%Y %H:%M")}"
+    meta << "**Tags** : #{ticket.tags.join(", ")}" if ticket.tags.any?
+    lines << meta.join(" · ")
+    lines << ""
+    lines << "## Message"
+    lines << ticket.text.to_s
+    comments = ticket.comments.order(:created_at)
+    if comments.any?
+      lines << ""
+      lines << "## Thread"
+      comments.each do |c|
+        prefix = c.internal? ? "[NOTE INTERNE] " : ""
+        lines << "- **#{c.user_name}** : #{prefix}#{c.text}"
+      end
+    end
+    lines << ""
+    lines << "---"
+    lines << "*Exporté depuis SlackTrace — #{Time.current.strftime("%d/%m/%Y %H:%M")}*"
+    lines.join("\n")
   end
 
   STATUS_EMOJIS = %w[eyes white_check_mark arrows_counterclockwise no_entry_sign mag].freeze

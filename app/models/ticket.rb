@@ -33,6 +33,13 @@ class Ticket < ApplicationRecord
     match = text.match(/\A(?:HIGH|MED|LOW|MEDIUM|HIGHT|URGENT)[^\-]*[-–]\s*([^-–:\n]+?)(?:\s*[-–:])/i)
     match&.[](1)&.strip&.presence
   end
+  scope :not_snoozed, -> { where("snoozed_until IS NULL OR snoozed_until <= ?", Time.current) }
+  scope :snoozed,     -> { where("snoozed_until > ?", Time.current) }
+
+  def snoozed?
+    snoozed_until.present? && snoozed_until > Time.current
+  end
+
   scope :recent, -> { order(created_at: :desc) }
   scope :default_order, -> {
     order(

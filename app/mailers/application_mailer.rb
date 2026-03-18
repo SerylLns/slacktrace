@@ -1,4 +1,4 @@
 class ApplicationMailer < ActionMailer::Base
-  default from: "from@example.com"
+  default from: "SlackTrace <noreply@#{ENV.fetch('APP_HOST', 'slacktrace.app')}>"
   layout "mailer"
 end

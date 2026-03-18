@@ -1,4 +1,6 @@
 class Setting < ApplicationRecord
+  encrypts :value, deterministic: false
+
   validates :key, presence: true, uniqueness: true
 
   after_commit :clear_cache
@@ -18,6 +20,9 @@ class Setting < ApplicationRecord
     Rails.cache.fetch("settings/all", expires_in: 5.minutes) do
       all.index_by(&:key).transform_values(&:value)
     end
+  rescue ActiveRecord::Encryption::Errors::Configuration,
+         ActiveRecord::Encryption::Errors::Decryption
+    {}
   end
 
   def self.clear_all_cache

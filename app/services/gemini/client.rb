@@ -10,7 +10,8 @@ module Gemini
     end
 
     def generate(prompt, temperature: 0.3)
-      response = connection.post("models/#{MODEL}:generateContent?key=#{@api_key}") do |req|
+      response = connection.post("models/#{MODEL}:generateContent") do |req|
+        req.headers["x-goog-api-key"] = @api_key
         req.body = {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { temperature: temperature, maxOutputTokens: 200 }

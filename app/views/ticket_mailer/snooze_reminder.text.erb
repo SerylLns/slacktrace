@@ -1,0 +1,12 @@
+Bonjour <%= @user.name %>,
+
+Le ticket suivant est sorti de veille et attend votre attention :
+
+Ticket #<%= @ticket.id %> — <%= @ticket.display_user_name %>
+<% if @ticket.client.present? %>Client : <%= @ticket.client %><% end %>
+<%= truncate(@ticket.text, length: 200) %>
+
+Voir le ticket : <%= @ticket_url %>
+
+--
+SlackTrace
