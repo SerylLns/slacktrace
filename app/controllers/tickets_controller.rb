@@ -56,14 +56,17 @@ class TicketsController < ApplicationController
     @users_with_tickets = User.order(:name).map do |user|
       tickets = Ticket.where(assigned_to: user.name)
                       .where.not(status: [:resolved, :ignored])
+                      .not_snoozed
                       .default_order
       [user, tickets]
     end.select { |_, tickets| tickets.any? }
 
     unassigned = Ticket.where(assigned_to: nil)
                        .where.not(status: [:resolved, :ignored])
+                       .not_snoozed
                        .default_order
     @unassigned = unassigned
+    @all_users  = User.order(:name)
   end
 
   def show
@@ -86,9 +89,9 @@ class TicketsController < ApplicationController
     @ticket.update!(status: :resolved, resolved_at: Time.current)
     @ticket.events.create!(event_type: "status_change", actor: current_user.name,
                            details: { from: @ticket.status_before_last_save, to: "resolved" })
-    redirect_to ticket_path(@ticket), notice: "Ticket résolu."
+    redirect_back(fallback_location: ticket_path(@ticket), notice: "Ticket résolu.")
   rescue Slack::ApiError => e
-    redirect_to ticket_path(@ticket), alert: "Erreur Slack : #{e.message}"
+    redirect_back(fallback_location: ticket_path(@ticket), alert: "Erreur Slack : #{e.message}")
   end
 
   def assign

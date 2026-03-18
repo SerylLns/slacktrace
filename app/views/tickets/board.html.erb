@@ -2,82 +2,71 @@
 
   <div class="flex items-center justify-between mb-6">
     <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "Board" } %>
-    <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "Tickets actifs par agent" } %>
+    <div class="flex items-center gap-3">
+      <% total = @users_with_tickets.sum { |_, t| t.count } + @unassigned.count %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "#{total} tickets actifs" } %>
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
 
-    <% @users_with_tickets.each do |user, tickets| %>
-      <%= render RubyUI::Card.new do %>
-        <!-- Header agent -->
+    <!-- Non assignés EN PREMIER -->
+    <% if @unassigned.any? %>
+      <%= render RubyUI::Card.new(class: "border-warning/30") do %>
         <div class="px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
-              <%= user.name.first.upcase %>
-            </div>
-            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground") { user.name } %>
-            <%= render RubyUI::Badge.new(variant: :outline, size: :sm) { tickets.count.to_s } %>
+            <div class="w-7 h-7 rounded-full bg-warning/20 flex items-center justify-center text-xs font-bold text-warning">?</div>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-warning") { "Non assignés" } %>
+            <%= render RubyUI::Badge.new(variant: :outline, size: :sm) { @unassigned.count.to_s } %>
           </div>
-          <%= render RubyUI::Badge.new(variant: user.admin? ? :primary : :secondary, size: :sm) { user.role.humanize } %>
         </div>
         <%= render RubyUI::Separator.new %>
-
-        <!-- Tickets -->
-        <div class="divide-y divide-border">
-          <% tickets.each do |ticket| %>
-            <%= link_to ticket_path(ticket), class: "block px-4 py-3 hover:bg-muted/20 transition-colors" do %>
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex-1 min-w-0">
-                  <%= render RubyUI::Text.new(size: "xs", weight: "medium", class: "text-foreground truncate") { ticket.user_name } %>
-                  <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate mt-0.5") { truncate(ticket.text, length: 60) } %>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
-                  <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
-                </div>
-              </div>
-              <% if ticket.channel_name.present? || ticket.tags.any? %>
-                <div class="flex items-center gap-2 mt-1 flex-wrap">
-                  <% if ticket.channel_name.present? %>
-                    <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "##{ticket.channel_name}" } %>
-                  <% end %>
-                  <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(2) } %>
-                </div>
-              <% end %>
-            <% end %>
+        <div class="divide-y divide-border overflow-y-auto" style="max-height: 480px;">
+          <% @unassigned.each do |ticket| %>
+            <%= render partial: "tickets/board_card", locals: { ticket: ticket, users: @all_users } %>
           <% end %>
         </div>
       <% end %>
     <% end %>
 
-    <!-- Non assignés -->
-    <% if @unassigned.any? %>
-      <%= render RubyUI::Card.new do %>
+    <!-- Agents -->
+    <% @users_with_tickets.each do |user, tickets| %>
+      <%
+        open_count    = tickets.count { |t| t.open? }
+        progress_count = tickets.count { |t| t.in_progress? }
+        pending_count = tickets.count { |t| t.pending_info? }
+        breached_count = tickets.count(&:sla_breached?)
+      %>
+      <%= render RubyUI::Card.new(class: breached_count > 0 ? "border-danger/30" : "") do %>
         <div class="px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs text-muted-foreground">?</div>
-            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-muted-foreground") { "Non assignés" } %>
-            <%= render RubyUI::Badge.new(variant: :outline, size: :sm) { @unassigned.count.to_s } %>
+            <div class="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
+              <%= user.name.first.upcase %>
+            </div>
+            <div>
+              <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground") { user.name } %>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <% if open_count > 0 %>
+                  <span class="text-xs text-muted-foreground"><%= open_count %> ouverts</span>
+                <% end %>
+                <% if progress_count > 0 %>
+                  <span class="text-xs text-warning">· <%= progress_count %> en cours</span>
+                <% end %>
+                <% if pending_count > 0 %>
+                  <span class="text-xs text-violet-400">· <%= pending_count %> en attente</span>
+                <% end %>
+                <% if breached_count > 0 %>
+                  <span class="text-xs text-danger font-medium">· 🔥 <%= breached_count %> SLA</span>
+                <% end %>
+              </div>
+            </div>
           </div>
+          <%= render RubyUI::Badge.new(variant: user.admin? ? :primary : :secondary, size: :sm) { user.role.humanize } %>
         </div>
         <%= render RubyUI::Separator.new %>
-        <div class="divide-y divide-border">
-          <% @unassigned.each do |ticket| %>
-            <%= link_to ticket_path(ticket), class: "block px-4 py-3 hover:bg-muted/20 transition-colors" do %>
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex-1 min-w-0">
-                  <%= render RubyUI::Text.new(size: "xs", weight: "medium", class: "text-foreground truncate") { ticket.user_name } %>
-                  <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate mt-0.5") { truncate(ticket.text, length: 60) } %>
-                  <div class="mt-1">
-                    <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(2) } %>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
-                  <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
-                </div>
-              </div>
-            <% end %>
+        <div class="divide-y divide-border overflow-y-auto" style="max-height: 480px;">
+          <% tickets.each do |ticket| %>
+            <%= render partial: "tickets/board_card", locals: { ticket: ticket, users: @all_users } %>
           <% end %>
         </div>
       <% end %>

@@ -40,7 +40,7 @@
   --color-badge-text: #ffffff;
 
   /* Fonts */
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
 
   /* ---- RubyUI / shadcn tokens (mapped to our design) ---- */
