@@ -1,82 +1,65 @@
 # SlackTrace — Roadmap
 
-## ✅ Shipped
+## ✅ Shipped (v1)
 
-- Polling Slack + création automatique de tickets
-- Statuts : open / in_progress / pending_info / resolved / ignored
-- Priorités auto-détectées + tags Gemini AI
-- Actions depuis l'app (assigner, résoudre, répondre, réouvrir)
-- Dashboard avec stats, graphiques, tendances
-- Filtres : statut, priorité, agent, canal, tag, recherche full-text
-- Vue board par agent
-- Historique complet des events
-- Vrais noms Slack (SlackUser cache)
-- Page admin tokens
-- Digest quotidien + hebdo
-- Token health check
-- Invitations utilisateurs (admin, agent, viewer)
-- Docker Compose pour Dokploy
-- Sécurité : rôles, SSL, CSP, encryption settings
+**Core**
+- Automatic ticket creation from Slack messages
+- Statuses: open / in_progress / pending_info / resolved / ignored
+- AI-powered priority detection + auto-tagging (Gemini Flash)
+- Full ticket actions: assign, take ownership, reply, resolve, reopen, snooze
+- Snooze with email reminder (1h, 4h, tomorrow 9am, next monday)
+- Internal notes — team-only, not posted to Slack
+- Quick reply from the ticket list (modal)
+- Image attachments proxied and displayed inline
 
----
+**Views**
+- Dashboard: stats, charts, SLA alerts, tag trends, "my tickets" widget
+- Ticket list: filters (status, priority, agent, channel, tag), fuzzy search
+- Board view: tickets by agent with SLA indicators, quick assign/resolve
+- Ticket detail: prev/next navigation, keyboard shortcuts, copy for Claude Code
 
-## 🚧 En cours — Sprint actuel
+**Search**
+- Fuzzy search via pg_trgm (typo-tolerant, accent-insensitive)
+- Searches text, user name, client, assigned agent, tags
+- Debounced with AbortController
 
-### Réponse rapide depuis la liste
-Modal inline sur `/tickets` pour répondre sans aller dans le détail.
-- [ ] Modal Turbo/Stimulus sur chaque ligne
-- [ ] POST vers `tickets#reply` existant
-- [ ] Fermeture + feedback sans rechargement
+**SLA**
+- Configurable per priority level (High / Medium / Low)
+- Dashboard alert section, badges on list and detail
 
-### Filtre "Mes tickets"
-Bouton one-click pour voir uniquement les tickets assignés à l'utilisateur connecté.
-- [ ] Scope `assigned_to_me` dans `Ticket`
-- [ ] Bouton dans les filtres de la liste
+**Admin**
+- Settings page: Slack tokens, Gemini key, Usesend key, SLA config
+- User invitations (admin, agent, viewer roles)
+- AI tagger configuration (domain tags, technical tags)
 
-### Note interne
-Commentaire visible uniquement par les agents, non posté sur Slack.
-- [ ] Migration : `internal: boolean` sur `ticket_comments`
-- [ ] UI : toggle "Note interne / Réponse Slack" dans le formulaire
-- [ ] Badge "🔒 Interne" dans le thread
+**Background jobs**
+- SlackPollJob — incremental channel sync
+- SlackEventProcessorJob — webhooks (messages, reactions, file uploads)
+- SnoozeWakeupJob — wakes up snoozed tickets + sends email reminder
+- SlackDigestJob / SlackWeeklyDigestJob
+- TokenHealthCheckJob
 
-### Snooze
-Reporter un ticket à plus tard avec rappel automatique.
-- [ ] Migration : `snoozed_until: datetime` sur `tickets`
-- [ ] Statut virtuel `snoozed` (scope, pas enum)
-- [ ] UI : bouton "💤 Snooze" + picker (1h, 4h, demain 9h, custom)
-- [ ] Job : `SnoozeWakeupJob` — repasse en `open` à l'heure choisie + notif Slack agent
+**Security**
+- Role-based access control (admin / agent / viewer)
+- SSL enforced, CSP enabled
+- Settings encrypted at rest (Active Record Encryption)
+- Slack webhook signature verification
 
----
-
-## 📋 Backlog validé
-
-### SLA / Alertes dépassement
-Badge rouge si ticket High > 4h, Medium > 24h sans résolution.
-- Champ `sla_breached_at` ou calcul à la volée
-- Section dédiée dans le dashboard
-
-### Bulk actions
-Sélectionner N tickets → assigner, résoudre, ignorer en batch.
-
-### Notifications email agents
-Email auto quand un ticket est assigné à un agent.
-
-### Heatmap tickets
-Quand arrivent les tickets (heure/jour) → calibrer la couverture équipe.
-
-### Fusion de tickets
-Merger deux tickets doublons. `merged_into_id` + redirection.
-
-### Feature secrète 🤫
-*À révéler prochainement.*
+**Infra**
+- Docker Compose ready for Dokploy
+- GitHub Actions CI (test + RuboCop)
+- IBM Plex Sans font, Darwin login animation 🐒→🧑→🤖
 
 ---
 
-## 💡 Idées (non priorisées)
+## 💡 Ideas (not prioritized)
 
-- Export CSV / PDF des tickets
-- CSAT : demander satisfaction au demandeur après résolution
-- Round-robin d'assignation automatique
-- Webhooks sortants (ex: notifier un autre système à la résolution)
-- Multi-workspace Slack
-- Notifs navigateur (Turbo Streams) quand nouveau ticket
+- **Webhook outgoing** — POST to a URL on ticket resolution (Zapier, n8n)
+- **CSV export** of filtered tickets
+- **Reply templates** — saved common responses, one-click insert
+- **Recurring ticket detection** — flag similar tickets with pg_trgm similarity
+- **Personal stats** — resolved count, avg resolution time per agent
+- **Recent history** — last 5 visited tickets in navbar
+- **Multi-channel** — monitor multiple Slack channels with separate configs
+- **CSAT** — satisfaction survey sent after resolution
+- **Round-robin assignment** — auto-assign based on workload

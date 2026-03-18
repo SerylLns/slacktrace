@@ -1,14 +1,14 @@
 # Contributing to SlackTrace
 
-Merci de l'intérêt pour SlackTrace ! Voici comment contribuer efficacement.
+Thanks for your interest in SlackTrace! Here's how to contribute effectively.
 
-## Setup local
+## Local setup
 
 ```bash
-git clone https://github.com/ton-repo/slacktrace
+git clone https://github.com/SerylLns/slacktrace
 cd slacktrace
 bundle install
-cp .env.example .env   # remplir les variables
+cp .env.example .env   # fill in your variables
 bin/rails db:create db:migrate
 bin/dev
 ```
@@ -17,62 +17,62 @@ bin/dev
 
 ```
 app/
-├── controllers/        # Logique HTTP
+├── controllers/        # HTTP layer (thin — delegate to services)
 ├── models/             # ActiveRecord + scopes
 ├── services/
-│   ├── slack/          # Client Slack, poller, reactions, user resolver
-│   └── gemini/         # Auto-tagging IA
+│   ├── slack/          # Slack client, poller, reactions, user resolver
+│   └── gemini/         # AI auto-tagging
 ├── jobs/               # Background jobs (Solid Queue)
-├── mailers/            # Emails
+├── mailers/            # Email notifications
 └── javascript/
     └── controllers/    # Stimulus controllers
 ```
 
-**Règles d'architecture :**
-- La logique métier va dans `app/services/`, pas dans les controllers ni les models
-- Un service = une responsabilité (SRP)
-- Les controllers sont fins — ils délèguent aux services
+**Architecture rules:**
+- Business logic lives in `app/services/`, not in controllers or models
+- One service = one responsibility (SRP)
+- Controllers are thin — they delegate to services
+- Never modify existing migrations — create a new one instead
 
-## Lancer les tests
+## Running tests
 
 ```bash
-bin/rails test                        # tous les tests
-bin/rails test test/jobs/             # un dossier
-bin/rails test test/jobs/slack_event_processor_job_test.rb  # un fichier
+bin/rails test                        # all tests
+bin/rails test test/jobs/             # a directory
+bin/rails test test/jobs/slack_event_processor_job_test.rb  # a single file
 ```
 
-Les tests utilisent Minitest (natif Rails). Pas de fixtures — les objets sont créés en DB dans chaque test avec teardown.
+Tests use Minitest (Rails native). No fixtures — objects are created in the DB within each test and cleaned up via `teardown`.
 
-## Soumettre une PR
+Slack and Gemini API calls are stubbed using plain Ruby fakes (no mocking library needed).
 
-1. Fork + branche depuis `main`
-2. Un commit par feature logique
-3. `bin/rails test` doit passer
-4. `bundle exec rubocop` sans erreurs bloquantes
-5. PR avec description claire de ce que ça fait et pourquoi
+## Submitting a PR
 
-## Variables d'environnement requises
+1. Fork + branch from `main`
+2. One logical commit per feature
+3. `bin/rails test` must pass
+4. `bundle exec rubocop` without blocking errors
+5. PR with a clear description of what it does and why
 
-Voir `.env.example`. Pour les tests, les valeurs `xoxb-test` / `test_key` suffisent — les appels Slack/Gemini sont stubbés.
+## Add RAILS_MASTER_KEY to GitHub Secrets
 
-## Ajouter un secret RAILS_MASTER_KEY dans GitHub
-
-Pour que la CI fonctionne :
+Required for CI to run:
 ```
 GitHub → Settings → Secrets → Actions → New secret
-Name: RAILS_MASTER_KEY
-Value: contenu de config/master.key
+Name:  RAILS_MASTER_KEY
+Value: contents of config/master.key
 ```
 
-## Ce qu'on cherche
+## What we're looking for
 
 - Bug fixes
-- Tests manquants
-- Nouvelles intégrations Slack (multi-canal, etc.)
-- Améliorations de l'UI
+- Missing tests
+- New Slack integrations (multi-channel, etc.)
+- UI improvements
+- Performance improvements
 
-## Ce qu'on ne veut pas
+## What we don't want
 
-- Dépendances lourdes sans discussion préalable
-- Refactors cosmétiques sans valeur fonctionnelle
-- Modifications des migrations existantes (créer une nouvelle migration)
+- Heavy dependencies without prior discussion
+- Cosmetic refactors without functional value
+- Breaking changes to existing migrations
