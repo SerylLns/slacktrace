@@ -17,6 +17,8 @@ Rails.application.routes.draw do
       patch :reopen
       patch :pending_info
       post  :reply
+      patch :update_tags
+      patch :update_priority
     end
   end
 
@@ -24,6 +26,9 @@ Rails.application.routes.draw do
 
   namespace :admin do
     resource :settings, only: [:edit, :update]
+    resource :tagger, only: [:edit, :update] do
+      post :test, on: :collection
+    end
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

@@ -1,4 +1,6 @@
 require Rails.root.join("app/ruby_ui/base")
+require Rails.root.join("app/services/gemini/client")
+require Rails.root.join("app/services/gemini/tagger_service")
 
 RUBY_UI_EXCLUDE = %w[codeblock].freeze
 

@@ -1,0 +1,15 @@
+<% tags ||= [] %>
+<% linked ||= true %>
+<% if tags.any? %>
+  <div class="flex flex-wrap gap-1">
+    <% tags.each do |tag| %>
+      <% if linked %>
+        <%= link_to tickets_path(tag: tag), class: "inline-flex items-center px-1.5 py-0.5 rounded-full text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors", data: { turbo_frame: "_top" } do %>
+          #<%= tag %>
+        <% end %>
+      <% else %>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs bg-primary/10 text-primary">#<%= tag %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

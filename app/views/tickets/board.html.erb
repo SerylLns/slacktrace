@@ -36,8 +36,13 @@
                   <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
                 </div>
               </div>
-              <% if ticket.channel_name.present? %>
-                <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "##{ticket.channel_name}" } %>
+              <% if ticket.channel_name.present? || ticket.tags.any? %>
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                  <% if ticket.channel_name.present? %>
+                    <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "##{ticket.channel_name}" } %>
+                  <% end %>
+                  <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(2) } %>
+                </div>
               <% end %>
             <% end %>
           <% end %>
@@ -63,6 +68,9 @@
                 <div class="flex-1 min-w-0">
                   <%= render RubyUI::Text.new(size: "xs", weight: "medium", class: "text-foreground truncate") { ticket.user_name } %>
                   <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate mt-0.5") { truncate(ticket.text, length: 60) } %>
+                  <div class="mt-1">
+                    <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(2) } %>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>

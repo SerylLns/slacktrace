@@ -39,6 +39,84 @@
     <% end %>
   </div>
 
+  <!-- Tendances + Récurrents -->
+  <% if @stats[:tag_trends].any? || @stats[:recurring_unresolved].any? %>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+      <!-- Tendances par tag -->
+      <% if @stats[:tag_trends].any? %>
+        <%= render RubyUI::Card.new(class: "p-6") do %>
+          <div class="flex items-center justify-between mb-4">
+            <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground") { "📈 Tendances par tag — 30 jours" } %>
+          </div>
+          <%= line_chart @stats[:tag_trends], library: {
+            scales: {
+              x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { color: "#1e293b" } },
+              y: { ticks: { color: "#94a3b8", precision: 0 }, grid: { color: "#1e293b" }, beginAtZero: true }
+            },
+            plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 12 } } }
+          } %>
+        <% end %>
+      <% end %>
+
+      <!-- Tags récurrents non résolus -->
+      <% if @stats[:recurring_unresolved].any? %>
+        <%= render RubyUI::Card.new(class: "p-6") do %>
+          <div class="flex items-center justify-between mb-4">
+            <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground") { "🔁 Tags récurrents non résolus" } %>
+          </div>
+          <div class="space-y-3">
+            <% max = @stats[:recurring_unresolved].first&.last&.dig(:count).to_f %>
+            <% @stats[:recurring_unresolved].each do |tag, data| %>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <%= link_to tickets_path(tag: tag, status: ""), class: "text-sm text-foreground hover:text-primary transition-colors font-medium" do %>
+                    #<%= tag %>
+                  <% end %>
+                  <div class="flex items-center gap-2">
+                    <% if data[:high] > 0 %>
+                      <%= render RubyUI::Badge.new(variant: :red, size: :sm) { "#{data[:high]} HIGH" } %>
+                    <% end %>
+                    <% if data[:pending] > 0 %>
+                      <%= render RubyUI::Badge.new(variant: :violet, size: :sm) { "#{data[:pending]} en attente" } %>
+                    <% end %>
+                    <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "#{data[:count]} tickets" } %>
+                  </div>
+                </div>
+                <div class="w-full bg-muted rounded-full h-1.5">
+                  <div class="bg-primary rounded-full h-1.5 transition-all"
+                       style="width: <%= [(data[:count] / max * 100).round, 100].min %>%"></div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+
+    </div>
+  <% end %>
+
+  <!-- Zones fragiles -->
+  <% if @stats[:top_tags].any? %>
+    <%= render RubyUI::Card.new(class: "mb-8 p-6") do %>
+      <div class="flex items-center justify-between mb-4">
+        <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-foreground") { "🗺️ Zones fragiles" } %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "Tags les plus fréquents sur tous les tickets" } %>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <% max_count = @stats[:top_tags].first&.last.to_f %>
+        <% @stats[:top_tags].each do |tag, count| %>
+          <% weight = count / max_count %>
+          <%= link_to tickets_path(tag: tag),
+              class: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors hover:bg-primary/20 #{ weight >= 0.7 ? 'bg-primary/20 border-primary/40 text-primary font-semibold' : weight >= 0.4 ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-muted border-border text-muted-foreground' }" do %>
+            <span>#<%= tag %></span>
+            <span class="text-xs opacity-60 font-normal"><%= count %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
   <!-- Recent Tickets -->
   <%= render RubyUI::Card.new do %>
     <div class="px-6 py-4 flex items-center justify-between">
@@ -52,6 +130,9 @@
           <div class="flex-1 min-w-0">
             <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground truncate") { ticket.display_user_name } %>
             <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "truncate mt-0.5") { truncate(ticket.text, length: 100) } %>
+            <div class="mt-1">
+              <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(3) } %>
+            </div>
           </div>
           <div class="ml-4 flex items-center gap-3 shrink-0">
             <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>

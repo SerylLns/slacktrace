@@ -1,0 +1,84 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground mb-2") { "Tagger IA" } %>
+  <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "mb-8") { "Gemini #{Gemini::Client::MODEL} · Configuration de l'auto-tagging" } %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Colonne gauche : config -->
+    <div class="space-y-6">
+
+      <!-- Tags domaine -->
+      <%= render RubyUI::Card.new(class: "p-6") do %>
+        <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-1") { "Tags domaine métier" } %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Séparés par des virgules" } %>
+        <%= form_with url: admin_tagger_path, method: :patch do %>
+          <%= render RubyUI::Textarea.new(name: "domain_tags", rows: 5, class: "w-full font-mono text-xs mb-3 resize-none") { @domain_tags } %>
+          <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+            Sauvegarder
+          </button>
+        <% end %>
+      <% end %>
+
+      <!-- Tags techniques -->
+      <%= render RubyUI::Card.new(class: "p-6") do %>
+        <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-1") { "Tags techniques" } %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Séparés par des virgules" } %>
+        <%= form_with url: admin_tagger_path, method: :patch do %>
+          <%= render RubyUI::Textarea.new(name: "technical_tags", rows: 4, class: "w-full font-mono text-xs mb-3 resize-none") { @technical_tags } %>
+          <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+            Sauvegarder
+          </button>
+        <% end %>
+      <% end %>
+
+      <!-- Prompt -->
+      <%= render RubyUI::Card.new(class: "p-6") do %>
+        <div class="flex items-center justify-between mb-1">
+          <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground") { "Prompt" } %>
+          <% if Setting.get("gemini_tagger_prompt").present? %>
+            <%= button_to "Reset", admin_tagger_path, method: :patch,
+                params: { prompt: Gemini::TaggerService::DEFAULT_PROMPT },
+                class: "text-xs text-muted-foreground hover:text-danger transition-colors" %>
+          <% end %>
+        </div>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Variables : %{text}, %{max_tags}, %{domain_tags}, %{technical_tags}" } %>
+        <%= form_with url: admin_tagger_path, method: :patch do %>
+          <%= render RubyUI::Textarea.new(name: "prompt", rows: 14, class: "w-full font-mono text-xs mb-3 resize-y") { @prompt } %>
+          <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+            Sauvegarder
+          </button>
+        <% end %>
+      <% end %>
+
+    </div>
+
+    <!-- Colonne droite : test live -->
+    <%= render RubyUI::Card.new(class: "p-6 h-fit") do %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "▶ Tester" } %>
+
+      <div data-controller="tagger-test" data-tagger-test-url-value="<%= test_admin_tagger_path %>">
+        <%= render RubyUI::Textarea.new(
+              data: { "tagger-test-target": "input" },
+              placeholder: "Colle un message Slack ici...",
+              rows: 8,
+              class: "w-full mb-3 resize-none") %>
+
+        <button type="button"
+                data-action="click->tagger-test#run"
+                class="w-full py-2 text-sm font-medium rounded-md border border-input text-foreground hover:bg-muted transition-colors mb-4">
+          Générer les tags
+        </button>
+
+        <div data-tagger-test-target="result" class="hidden">
+          <%= render RubyUI::Separator.new(class: "mb-4") %>
+          <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-2") { "Tags générés :" } %>
+          <div data-tagger-test-target="tags" class="flex flex-wrap gap-2"></div>
+          <div data-tagger-test-target="error" class="hidden">
+            <%= render RubyUI::Text.new(size: "xs", class: "text-danger") { "" } %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+
+  </div>
+</div>

@@ -16,8 +16,10 @@
           <%= link_to "Board", board_tickets_path,
               class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == board_tickets_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
           <% if current_user.admin? %>
-            <%= link_to "Admin", edit_admin_settings_path,
-                class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path.start_with?('/admin') ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+            <%= link_to "Settings", edit_admin_settings_path,
+                class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == edit_admin_settings_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
+            <%= link_to "Tagger", edit_admin_tagger_path,
+                class: "px-3 py-1.5 rounded-md text-sm font-medium transition-colors #{request.path == edit_admin_tagger_path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}" %>
           <% end %>
         </div>
       </div>

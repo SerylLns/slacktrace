@@ -14,10 +14,25 @@ class Ticket < ApplicationRecord
   pg_search_scope :search, against: [:text, :user_name],
     using: { tsearch: { prefix: true } }
 
+  scope :search_with_tags, ->(q) {
+    return none if q.blank?
+    where(id: search(q).select(:id))
+      .or(where("array_to_string(tags, ' ') ILIKE ?", "%#{sanitize_sql_like(q)}%"))
+  }
+
   scope :by_status,   ->(status)   { where(status: status)         if status.present? }
   scope :by_priority, ->(priority) { where(priority: priority)     if priority.present? }
   scope :by_agent,    ->(agent)    { where(assigned_to: agent)     if agent.present? }
   scope :by_channel,  ->(channel)  { where(channel: channel)       if channel.present? }
+  scope :by_tag,      ->(tag)      { where("? = ANY(tags)", tag)   if tag.present? }
+  scope :by_client,   ->(client)   { where("client ILIKE ?", "%#{sanitize_sql_like(client)}%") if client.present? }
+
+  # Extrait le client si le format est "PRIORITY - Client - Titre" ou "PRIORITY - Client : Titre"
+  def self.extract_client(text)
+    return nil if text.blank?
+    match = text.match(/\A(?:HIGH|MED|LOW|MEDIUM|HIGHT|URGENT)[^\-]*[-–]\s*([^-–:\n]+?)(?:\s*[-–:])/i)
+    match&.[](1)&.strip&.presence
+  end
   scope :recent, -> { order(created_at: :desc) }
   scope :default_order, -> {
     order(

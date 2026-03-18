@@ -88,8 +88,8 @@ export default class extends Controller {
           </div>
           <p class="text-xs text-muted-foreground truncate">${t.text || ""}</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span class="text-xs text-muted-foreground">${PRIORITY_LABELS[t.priority] || ""}</span>
+        <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+          ${(t.tags || []).map(tag => `<span class="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">#${tag}</span>`).join("")}
           <span class="text-xs text-muted-foreground">${STATUS_LABELS[t.status] || t.status}</span>
         </div>
       </a>

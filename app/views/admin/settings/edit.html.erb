@@ -22,6 +22,11 @@
         <%= render RubyUI::Input.new(type: :text, name: "settings[slack_workspace]", value: @settings[:slack_workspace], placeholder: "monworkspace") %>
         <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "Utilisé pour les liens vers les messages Slack" } %>
       </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Gemini API Key" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "settings[gemini_api_key]", value: @settings[:gemini_api_key], placeholder: "AIza...") %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "Google AI Studio → Gemini Flash (gratuit)" } %>
+      </div>
     <% end %>
 
     <%= render RubyUI::Card.new(class: "p-6") do %>

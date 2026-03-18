@@ -11,14 +11,25 @@
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-2 flex-wrap">
             <%= render partial: "shared/status_badge", locals: { status: @ticket.status } %>
-            <%= render partial: "shared/priority_badge", locals: { priority: @ticket.priority } %>
+            <%= form_with url: update_priority_ticket_path(@ticket), method: :patch, data: { turbo: false } do %>
+              <select name="priority" onchange="this.form.submit()"
+                      class="text-xs rounded-md border border-input bg-background text-foreground px-2 py-0.5 focus-visible:outline-none cursor-pointer">
+                <% Ticket.priorities.keys.each do |p| %>
+                  <option value="<%= p %>" <%= "selected" if @ticket.priority == p %>><%= p.humanize %></option>
+                <% end %>
+              </select>
+            <% end %>
             <% if @ticket.channel_name.present? %>
               <%= render RubyUI::Badge.new(variant: :outline) { "##{@ticket.channel_name}" } %>
             <% end %>
           </div>
           <%= render RubyUI::Heading.new(level: 1, size: 5, class: "text-foreground") { @ticket.display_user_name } %>
           <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") do %>
-            #<%= @ticket.id %> · créé <%= time_ago_in_words(@ticket.created_at) %>
+            #<%= @ticket.id %>
+            <% if @ticket.client.present? %>
+              · <span class="text-foreground font-medium"><%= @ticket.client %></span>
+            <% end %>
+            · créé <%= time_ago_in_words(@ticket.created_at) %>
             <% if @ticket.assigned_to.present? %> · assigné à <strong class="text-foreground"><%= @ticket.assigned_to %></strong><% end %>
             <% if @ticket.resolved_at.present? %> · résolu le <%= @ticket.resolved_at.strftime("%d/%m %H:%M") %><% end %>
           <% end %>
@@ -63,6 +74,39 @@
     </div>
 
     <%= render RubyUI::Separator.new %>
+
+    <!-- Tags -->
+    <div class="px-6 py-3 flex items-center gap-2 flex-wrap border-b border-border" data-controller="tags">
+      <!-- Tags affichés -->
+      <% if @ticket.tags.any? %>
+        <%= render partial: "shared/tags", locals: { tags: @ticket.tags } %>
+      <% else %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "Aucun tag" } %>
+      <% end %>
+
+      <!-- Bouton éditer -->
+      <button data-action="click->tags#toggleEdit"
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs border border-input text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+        ✏️ Éditer
+      </button>
+
+      <!-- Formulaire édition (caché par défaut) -->
+      <div data-tags-target="form" class="hidden w-full mt-2">
+        <%= form_with url: update_tags_ticket_path(@ticket), method: :patch, class: "flex items-center gap-2" do %>
+          <input type="text" name="tags" value="<%= @ticket.tags.join(", ") %>"
+                 placeholder="upload, login, paiement..."
+                 class="flex-1 h-8 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder-muted-foreground" />
+          <button type="submit" class="h-8 px-3 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+            Sauvegarder
+          </button>
+          <button type="button" data-action="click->tags#toggleEdit"
+                  class="h-8 px-3 text-xs rounded-md border border-input text-muted-foreground hover:text-foreground transition-colors">
+            Annuler
+          </button>
+        <% end %>
+        <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "Séparer les tags par des virgules. Gemini les génère automatiquement à la création." } %>
+      </div>
+    </div>
 
     <!-- Message -->
     <div class="px-6 py-5">

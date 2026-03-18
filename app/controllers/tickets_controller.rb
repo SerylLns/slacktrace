@@ -1,7 +1,7 @@
 class TicketsController < ApplicationController
   include Pagy::Method
 
-  before_action :set_ticket, only: [:show, :resolve, :assign, :delegate, :reopen, :pending_info, :reply]
+  before_action :set_ticket, only: [:show, :resolve, :assign, :delegate, :reopen, :pending_info, :reply, :update_tags, :update_priority]
 
   def index
     @status = params.key?(:status) ? params[:status].presence : "open"
@@ -11,7 +11,8 @@ class TicketsController < ApplicationController
     tickets = tickets.by_priority(params[:priority]) if params[:priority].present?
     tickets = tickets.by_agent(params[:agent])       if params[:agent].present?
     tickets = tickets.by_channel(params[:channel])   if params[:channel].present?
-    tickets = tickets.search(params[:q])             if params[:q].present?
+    tickets = tickets.by_tag(params[:tag])           if params[:tag].present?
+    tickets = tickets.search_with_tags(params[:q])   if params[:q].present?
 
     @pagy, @tickets = pagy(tickets, limit: 20)
 
@@ -27,7 +28,7 @@ class TicketsController < ApplicationController
 
   def search
     q = params[:q].to_s.strip
-    @tickets = q.length >= 2 ? Ticket.search(q).limit(8) : []
+    @tickets = q.length >= 2 ? Ticket.search_with_tags(q).limit(8) : []
     render json: @tickets.map { |t|
       {
         id:           t.id,
@@ -36,7 +37,8 @@ class TicketsController < ApplicationController
         text:         t.text&.truncate(80),
         status:       t.status,
         priority:     t.priority,
-        channel_name: t.channel_name
+        channel_name: t.channel_name,
+        tags:         t.tags
       }
     }
   end
@@ -120,6 +122,17 @@ class TicketsController < ApplicationController
     redirect_to ticket_path(@ticket), notice: "En attente d'informations."
   rescue Slack::ApiError => e
     redirect_to ticket_path(@ticket), alert: "Erreur Slack : #{e.message}"
+  end
+
+  def update_priority
+    @ticket.update!(priority: params[:priority])
+    redirect_to ticket_path(@ticket), notice: "Priorité mise à jour."
+  end
+
+  def update_tags
+    tags = params[:tags].to_s.split(",").map(&:strip).map(&:downcase).reject(&:blank?).uniq.first(10)
+    @ticket.update!(tags: tags)
+    redirect_to ticket_path(@ticket), notice: "Tags mis à jour."
   end
 
   def reply

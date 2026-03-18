@@ -58,7 +58,14 @@
         </div>
       <% end %>
 
-      <% if params[:q].present? || params[:status].present? || params[:agent].present? || params[:priority].present? || params[:channel].present? %>
+      <% if params[:tag].present? %>
+        <div class="flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary/10 text-primary text-xs font-medium">
+          #<%= params[:tag] %>
+          <%= link_to "✕", tickets_path, class: "hover:text-foreground ml-1" %>
+        </div>
+      <% end %>
+
+      <% if params[:q].present? || params[:status].present? || params[:agent].present? || params[:priority].present? || params[:channel].present? || params[:tag].present? %>
         <%= link_to "✕ Réinitialiser", tickets_path, class: "px-3 h-9 inline-flex items-center text-xs text-muted-foreground hover:text-foreground border border-input rounded-md transition-colors" %>
       <% end %>
     <% end %>
@@ -84,9 +91,15 @@
             <%= render RubyUI::TableRow.new(class: "cursor-pointer", data: { controller: "row", action: "click->row#navigate", row_url_value: ticket_path(ticket) }) do %>
               <%= render RubyUI::TableCell.new do %>
                 <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { ticket.display_user_name(@slack_users_cache) } %>
+                <% if ticket.client.present? %>
+                  <%= render RubyUI::Text.new(size: "xs", weight: "muted") { ticket.client } %>
+                <% end %>
               <% end %>
               <%= render RubyUI::TableCell.new(class: "max-w-xs") do %>
                 <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "truncate") { truncate(ticket.text, length: 80) } %>
+                <div class="mt-1">
+                  <%= render partial: "shared/tags", locals: { tags: ticket.tags.first(3) } %>
+                </div>
               <% end %>
               <%= render RubyUI::TableCell.new do %>
                 <% if ticket.channel_name.present? %>

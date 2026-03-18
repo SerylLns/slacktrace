@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_18_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_18_130001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -75,18 +75,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_18_100001) do
     t.string "assigned_to"
     t.string "channel", null: false
     t.string "channel_name"
+    t.string "client"
     t.datetime "created_at", null: false
     t.integer "priority", default: 3, null: false
     t.datetime "resolved_at"
     t.string "slack_ts", null: false
     t.integer "status", default: 0, null: false
+    t.string "tags", default: [], array: true
     t.text "text"
     t.datetime "updated_at", null: false
     t.string "user_id"
     t.string "user_name"
     t.index ["channel"], name: "index_tickets_on_channel"
+    t.index ["client"], name: "index_tickets_on_client"
     t.index ["slack_ts"], name: "index_tickets_on_slack_ts", unique: true
     t.index ["status"], name: "index_tickets_on_status"
+    t.index ["tags"], name: "index_tickets_on_tags", using: :gin
   end
 
   create_table "users", force: :cascade do |t|

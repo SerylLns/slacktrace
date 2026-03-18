@@ -56,7 +56,8 @@ class SlackEventProcessorJob < ApplicationJob
       user_name:    resolved_name || event["user"],
       text:         text,
       status:       :open,
-      priority:     PriorityDetectorService.detect(text)
+      priority:     PriorityDetectorService.detect(text),
+      client:       Ticket.extract_client(text)
     )
     ticket.save!
 
@@ -65,6 +66,8 @@ class SlackEventProcessorJob < ApplicationJob
       actor:      event["user"],
       details:    { source: "slack_events" }
     )
+
+    TagTicketJob.perform_later(ticket.id)
 
     Turbo::StreamsChannel.broadcast_prepend_to(
       "tickets",
