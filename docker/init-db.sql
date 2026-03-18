@@ -1,0 +1,3 @@
+CREATE DATABASE slacktrace_production_cache;
+CREATE DATABASE slacktrace_production_queue;
+CREATE DATABASE slacktrace_production_cable;

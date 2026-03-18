@@ -90,6 +90,7 @@ production:
     database: slacktrace_production
     username: slacktrace
     password: <%= ENV["SLACKTRACE_DATABASE_PASSWORD"] %>
+    host: <%= ENV.fetch("DB_HOST", "localhost") %>
   cache:
     <<: *primary_production
     database: slacktrace_production_cache
