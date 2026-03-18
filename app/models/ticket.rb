@@ -19,13 +19,15 @@ class Ticket < ApplicationRecord
     like = "%#{sanitize_sql_like(q)}%"
     sq   = sanitize_sql_for_conditions(["?", q])
 
-    # Fuzzy trigram sur les champs textuels + exact sur tags
+    uq = connection.quote(q)  # valeur quotée pour le ORDER BY inline
+
+    # Fuzzy trigram sans accents sur les champs textuels + exact sur tags
     fuzzy = where(
-      "similarity(tickets.text, :q) > 0.08
-       OR similarity(tickets.user_name, :q) > 0.15
-       OR similarity(COALESCE(tickets.client, ''), :q) > 0.2
-       OR similarity(COALESCE(tickets.assigned_to, ''), :q) > 0.2
-       OR array_to_string(tickets.tags, ' ') ILIKE :like",
+      "similarity(unaccent(tickets.text), unaccent(:q)) > 0.08
+       OR similarity(unaccent(tickets.user_name), unaccent(:q)) > 0.15
+       OR similarity(unaccent(COALESCE(tickets.client, '')), unaccent(:q)) > 0.2
+       OR similarity(unaccent(COALESCE(tickets.assigned_to, '')), unaccent(:q)) > 0.2
+       OR unaccent(array_to_string(tickets.tags, ' ')) ILIKE unaccent(:like)",
       q: q, like: like
     )
 
@@ -33,10 +35,10 @@ class Ticket < ApplicationRecord
     fuzzy.order(
       Arel.sql(
         "GREATEST(
-          similarity(tickets.text, #{connection.quote(q)}),
-          similarity(tickets.user_name, #{connection.quote(q)}),
-          similarity(COALESCE(tickets.client, ''), #{connection.quote(q)}),
-          similarity(COALESCE(tickets.assigned_to, ''), #{connection.quote(q)})
+          similarity(unaccent(tickets.text), unaccent(#{uq})),
+          similarity(unaccent(tickets.user_name), unaccent(#{uq})),
+          similarity(unaccent(COALESCE(tickets.client, '')), unaccent(#{uq})),
+          similarity(unaccent(COALESCE(tickets.assigned_to, '')), unaccent(#{uq}))
         ) DESC"
       )
     )
