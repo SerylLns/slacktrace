@@ -1,0 +1,23 @@
+<div class="min-h-screen flex items-center justify-center bg-surface">
+  <%= render RubyUI::Card.new(class: "max-w-md w-full p-8 space-y-6") do %>
+    <div class="text-center">
+      <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "💬 SlackTrace" } %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "muted", class: "mt-1") { "Bonjour #{@user.name}, créez votre mot de passe" } %>
+    </div>
+
+    <%= form_with url: accept_invitation_path(token: @user.invitation_token), method: :patch, class: "space-y-4" do %>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Mot de passe" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "password", required: true, autofocus: true, placeholder: "8 caractères minimum") %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Confirmer" } %>
+        <%= render RubyUI::Input.new(type: :password, name: "password_confirmation", required: true) %>
+      </div>
+      <button type="submit"
+              class="w-full py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+        Créer mon compte
+      </button>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,215 @@
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground mb-6") { "Administration" } %>
+
+  <%= render RubyUI::Tabs.new(default: params[:tab] || "settings") do %>
+    <%= render RubyUI::TabsList.new do %>
+      <%= render RubyUI::TabsTrigger.new(value: "settings") { "⚙️ Paramètres" } %>
+      <%= render RubyUI::TabsTrigger.new(value: "tagger")   { "🏷️ Tagger IA" } %>
+      <%= render RubyUI::TabsTrigger.new(value: "users")    { "👥 Utilisateurs" } %>
+    <% end %>
+
+    <!-- ===== SETTINGS ===== -->
+    <%= render RubyUI::TabsContent.new(value: "settings") do %>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <%= render RubyUI::Card.new(class: "p-6") do %>
+          <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "Slack" } %>
+          <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+            <% [
+              ["Bot Token", "slack_bot_token", "xoxb-...", "OAuth & Permissions → Bot User OAuth Token"],
+              ["Signing Secret", "slack_signing_secret", "...", "Basic Information → Signing Secret"],
+              ["Channel ID", "slack_channel_id", "C0123456789", nil],
+              ["Workspace", "slack_workspace", "monworkspace", "Pour les liens vers les messages"]
+            ].each do |label, key, placeholder, hint| %>
+              <div>
+                <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { label } %>
+                <%= render RubyUI::Input.new(type: :password, name: "settings[#{key}]", value: @settings[key.to_sym], placeholder: placeholder) %>
+                <% if hint %><%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { hint } %><% end %>
+              </div>
+            <% end %>
+            <button type="submit" class="px-4 py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+              Sauvegarder Slack
+            </button>
+          <% end %>
+        <% end %>
+
+        <div class="space-y-6">
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "Gemini AI" } %>
+            <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+              <div>
+                <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "API Key" } %>
+                <%= render RubyUI::Input.new(type: :password, name: "settings[gemini_api_key]", value: @settings[:gemini_api_key], placeholder: "AIza...") %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mt-1") { "aistudio.google.com → Get API key" } %>
+              </div>
+              <button type="submit" class="px-4 py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+                Sauvegarder Gemini
+              </button>
+            <% end %>
+          <% end %>
+
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "Emails (Usesend)" } %>
+            <%= form_with url: admin_settings_path, method: :patch, class: "space-y-4" do %>
+              <div>
+                <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "API Key" } %>
+                <%= render RubyUI::Input.new(type: :password, name: "settings[usesend_api_key]", value: @settings[:usesend_api_key], placeholder: "...") %>
+              </div>
+              <button type="submit" class="px-4 py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+                Sauvegarder Emails
+              </button>
+            <% end %>
+          <% end %>
+
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-3") { "Webhook URL" } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-2") { "Event Subscriptions → Request URL" } %>
+            <code class="block text-xs bg-muted text-primary px-3 py-2 rounded-md font-mono">
+              <%= request.base_url %>/slack/events
+            </code>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <!-- ===== TAGGER ===== -->
+    <%= render RubyUI::TabsContent.new(value: "tagger") do %>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <div class="space-y-6">
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-1") { "Tags domaine métier" } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Séparés par des virgules" } %>
+            <%= form_with url: admin_tagger_path, method: :patch do %>
+              <%= render RubyUI::Textarea.new(name: "domain_tags", rows: 5, class: "w-full font-mono text-xs mb-3 resize-none") { @domain_tags } %>
+              <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">Sauvegarder</button>
+            <% end %>
+          <% end %>
+
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-1") { "Tags techniques" } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Séparés par des virgules" } %>
+            <%= form_with url: admin_tagger_path, method: :patch do %>
+              <%= render RubyUI::Textarea.new(name: "technical_tags", rows: 4, class: "w-full font-mono text-xs mb-3 resize-none") { @technical_tags } %>
+              <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">Sauvegarder</button>
+            <% end %>
+          <% end %>
+
+          <%= render RubyUI::Card.new(class: "p-6") do %>
+            <div class="flex items-center justify-between mb-1">
+              <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground") { "Prompt" } %>
+              <% if Setting.get("gemini_tagger_prompt").present? %>
+                <%= button_to "Reset", admin_tagger_path, method: :patch,
+                    params: { prompt: Gemini::TaggerService::DEFAULT_PROMPT },
+                    class: "text-xs text-muted-foreground hover:text-danger transition-colors" %>
+              <% end %>
+            </div>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-3") { "Variables : %{text}, %{max_tags}, %{domain_tags}, %{technical_tags}" } %>
+            <%= form_with url: admin_tagger_path, method: :patch do %>
+              <%= render RubyUI::Textarea.new(name: "prompt", rows: 12, class: "w-full font-mono text-xs mb-3 resize-y") { @prompt } %>
+              <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">Sauvegarder</button>
+            <% end %>
+          <% end %>
+        </div>
+
+        <%= render RubyUI::Card.new(class: "p-6 h-fit") do %>
+          <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "▶ Tester" } %>
+          <div data-controller="tagger-test" data-tagger-test-url-value="<%= test_admin_tagger_path %>">
+            <%= render RubyUI::Textarea.new(data: { "tagger-test-target": "input" }, placeholder: "Colle un message Slack ici...", rows: 8, class: "w-full mb-3 resize-none") %>
+            <button type="button" data-action="click->tagger-test#run"
+                    class="w-full py-2 text-sm font-medium rounded-md border border-input text-foreground hover:bg-muted transition-colors mb-4">
+              Générer les tags
+            </button>
+            <div data-tagger-test-target="result" class="hidden">
+              <%= render RubyUI::Separator.new(class: "mb-4") %>
+              <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-2") { "Tags générés :" } %>
+              <div data-tagger-test-target="tags" class="flex flex-wrap gap-2"></div>
+              <div data-tagger-test-target="error" class="hidden">
+                <%= render RubyUI::Text.new(size: "xs", class: "text-danger") { "" } %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <!-- ===== USERS ===== -->
+    <%= render RubyUI::TabsContent.new(value: "users") do %>
+      <div class="mt-6 space-y-6">
+        <!-- Formulaire invitation -->
+        <%= render RubyUI::Card.new(class: "p-6") do %>
+          <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-4") { "Inviter un utilisateur" } %>
+          <%= form_with url: admin_invitations_path, method: :post, class: "flex flex-wrap gap-3 items-end" do %>
+            <div class="flex-1 min-w-[160px]">
+              <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Nom" } %>
+              <%= render RubyUI::Input.new(type: :text, name: "name", required: true, placeholder: "Marie Dupont", class: "h-9") %>
+            </div>
+            <div class="flex-1 min-w-[200px]">
+              <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Email" } %>
+              <%= render RubyUI::Input.new(type: :email, name: "email", required: true, placeholder: "marie@example.com", class: "h-9") %>
+            </div>
+            <div>
+              <%= render RubyUI::Text.new(as: "label", size: "xs", weight: "medium", class: "text-muted-foreground mb-1 block") { "Rôle" } %>
+              <select name="role" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none">
+                <% User.roles.keys.each do |role| %>
+                  <option value="<%= role %>"><%= role.humanize %></option>
+                <% end %>
+              </select>
+            </div>
+            <button type="submit" class="h-9 px-4 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+              Inviter
+            </button>
+          <% end %>
+        <% end %>
+
+        <!-- Liste utilisateurs -->
+        <%= render RubyUI::Card.new do %>
+          <%= render RubyUI::Table.new do %>
+            <thead>
+              <%= render RubyUI::TableRow.new do %>
+                <%= render RubyUI::TableHead.new { "Nom" } %>
+                <%= render RubyUI::TableHead.new { "Email" } %>
+                <%= render RubyUI::TableHead.new { "Rôle" } %>
+                <%= render RubyUI::TableHead.new { "Statut" } %>
+                <%= render RubyUI::TableHead.new { "" } %>
+              <% end %>
+            </thead>
+            <tbody>
+              <% @users.each do |user| %>
+                <%= render RubyUI::TableRow.new do %>
+                  <%= render RubyUI::TableCell.new do %>
+                    <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { user.name } %>
+                  <% end %>
+                  <%= render RubyUI::TableCell.new do %>
+                    <%= render RubyUI::Text.new(size: "sm", weight: "muted") { user.email } %>
+                  <% end %>
+                  <%= render RubyUI::TableCell.new do %>
+                    <%= render RubyUI::Badge.new(variant: user.admin? ? :primary : :outline, size: :sm) { user.role.humanize } %>
+                  <% end %>
+                  <%= render RubyUI::TableCell.new do %>
+                    <% if user.invitation_pending? %>
+                      <%= render RubyUI::Badge.new(variant: :yellow, size: :sm) { "En attente" } %>
+                    <% else %>
+                      <%= render RubyUI::Badge.new(variant: :green, size: :sm) { "Actif" } %>
+                    <% end %>
+                  <% end %>
+                  <%= render RubyUI::TableCell.new(class: "text-right") do %>
+                    <div class="flex items-center justify-end gap-3">
+                      <% if user.invitation_pending? %>
+                        <%= button_to "Renvoyer", resend_admin_invitation_path(user), method: :patch,
+                            class: "text-xs text-muted-foreground hover:text-foreground transition-colors" %>
+                      <% end %>
+                      <% unless user == current_user %>
+                        <%= button_to "Supprimer", admin_invitation_path(user), method: :delete,
+                            data: { turbo_confirm: "Supprimer #{user.name} ?" },
+                            class: "text-xs text-danger hover:opacity-80 transition-colors" %>
+                      <% end %>
+                    </div>
+                  <% end %>
+                <% end %>
+              <% end %>
+            </tbody>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

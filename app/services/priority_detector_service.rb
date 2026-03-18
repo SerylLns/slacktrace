@@ -1,7 +1,7 @@
 class PriorityDetectorService
   KEYWORDS = {
     high:   /\b(high|urgent|critique|bloquant|blocker|critical|asap|crash|down|broken|p0|p1)\b/i,
-    medium: /\b(medium|normal|moderate|p2)\b/i,
+    medium: /\b(medium|med|normal|moderate|p2)\b/i,
     low:    /\b(low|mineur|minor|suggestion|amélioration|enhancement|p3|p4)\b/i
   }.freeze
 

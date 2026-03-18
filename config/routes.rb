@@ -24,10 +24,17 @@ Rails.application.routes.draw do
 
   post "slack/events", to: "slack_events#create"
 
+  get  "invitations/:token",  to: "invitations#show",   as: :accept_invitation
+  patch "invitations/:token", to: "invitations#update"
+
   namespace :admin do
-    resource :settings, only: [:edit, :update]
-    resource :tagger, only: [:edit, :update] do
+    root "dashboard#show"
+    resource :settings, only: [:update]
+    resource :tagger, only: [:update] do
       post :test, on: :collection
+    end
+    resources :invitations, only: [:create, :destroy] do
+      member { patch :resend }
     end
   end
 

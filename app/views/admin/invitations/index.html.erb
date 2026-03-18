@@ -1,0 +1,58 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="flex items-center justify-between mb-8">
+    <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "Utilisateurs" } %>
+    <%= link_to "Inviter", new_admin_invitation_path,
+        class: "px-4 py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors" %>
+  </div>
+
+  <%= render RubyUI::Card.new do %>
+    <%= render RubyUI::Table.new do %>
+      <thead>
+        <%= render RubyUI::TableRow.new do %>
+          <%= render RubyUI::TableHead.new { "Nom" } %>
+          <%= render RubyUI::TableHead.new { "Email" } %>
+          <%= render RubyUI::TableHead.new { "Rôle" } %>
+          <%= render RubyUI::TableHead.new { "Statut" } %>
+          <%= render RubyUI::TableHead.new { "" } %>
+        <% end %>
+      </thead>
+      <tbody>
+        <% @users.each do |user| %>
+          <%= render RubyUI::TableRow.new do %>
+            <%= render RubyUI::TableCell.new do %>
+              <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground") { user.name } %>
+            <% end %>
+            <%= render RubyUI::TableCell.new do %>
+              <%= render RubyUI::Text.new(size: "sm", weight: "muted") { user.email } %>
+            <% end %>
+            <%= render RubyUI::TableCell.new do %>
+              <%= render RubyUI::Badge.new(variant: user.admin? ? :primary : :outline, size: :sm) { user.role.humanize } %>
+            <% end %>
+            <%= render RubyUI::TableCell.new do %>
+              <% if user.invitation_pending? %>
+                <%= render RubyUI::Badge.new(variant: :warning, size: :sm) { "Invitation en attente" } %>
+              <% elsif user.invitation_accepted_at.present? %>
+                <%= render RubyUI::Badge.new(variant: :success, size: :sm) { "Actif" } %>
+              <% else %>
+                <%= render RubyUI::Badge.new(variant: :outline, size: :sm) { "Actif" } %>
+              <% end %>
+            <% end %>
+            <%= render RubyUI::TableCell.new(class: "text-right") do %>
+              <div class="flex items-center justify-end gap-2">
+                <% if user.invitation_pending? %>
+                  <%= button_to "Renvoyer", resend_admin_invitation_path(user), method: :patch,
+                      class: "text-xs text-muted-foreground hover:text-foreground transition-colors" %>
+                <% end %>
+                <% unless user == current_user %>
+                  <%= button_to "Supprimer", admin_invitation_path(user), method: :delete,
+                      data: { turbo_confirm: "Supprimer #{user.name} ?" },
+                      class: "text-xs text-danger hover:opacity-80 transition-colors" %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      </tbody>
+    <% end %>
+  <% end %>
+</div>

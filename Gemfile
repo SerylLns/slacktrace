@@ -38,6 +38,9 @@ gem "dotenv-rails"
 gem "faraday"
 gem "faraday-retry"
 
+# Emails via Resend
+gem "resend"
+
 
 # Lucide icons
 gem "lucide-rails"

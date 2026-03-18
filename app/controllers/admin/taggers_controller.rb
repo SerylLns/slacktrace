@@ -2,18 +2,11 @@ module Admin
   class TaggersController < ApplicationController
     before_action :require_admin
 
-    def edit
-      @service       = Gemini::TaggerService.new
-      @prompt        = @service.current_prompt_template
-      @domain_tags   = @service.current_domain_tags.join(", ")
-      @technical_tags = @service.current_technical_tags.join(", ")
-    end
-
     def update
       Setting.set("gemini_tagger_prompt", params[:prompt])           if params[:prompt].present?
       Setting.set("gemini_domain_tags", params[:domain_tags])         if params.key?(:domain_tags)
       Setting.set("gemini_technical_tags", params[:technical_tags])   if params.key?(:technical_tags)
-      redirect_to edit_admin_tagger_path, notice: "Paramètres mis à jour."
+      redirect_to admin_root_path(tab: "tagger"), notice: "Paramètres mis à jour."
     end
 
     def test

@@ -1,0 +1,32 @@
+<div class="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="mb-6">
+    <%= link_to "← Retour", admin_invitations_path, class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+  </div>
+
+  <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground mb-8") { "Inviter un utilisateur" } %>
+
+  <%= render RubyUI::Card.new(class: "p-6") do %>
+    <%= form_with url: admin_invitations_path, method: :post, class: "space-y-4" do %>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Nom" } %>
+        <%= render RubyUI::Input.new(type: :text, name: "name", required: true, placeholder: "Marie Dupont") %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Email" } %>
+        <%= render RubyUI::Input.new(type: :email, name: "email", required: true, placeholder: "marie@example.com") %>
+      </div>
+      <div>
+        <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground mb-1.5 block") { "Rôle" } %>
+        <select name="role" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <% User.roles.keys.each do |role| %>
+            <option value="<%= role %>"><%= role.humanize %></option>
+          <% end %>
+        </select>
+      </div>
+      <button type="submit"
+              class="w-full py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+        Envoyer l'invitation
+      </button>
+    <% end %>
+  <% end %>
+</div>
