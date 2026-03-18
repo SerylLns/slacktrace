@@ -61,6 +61,23 @@
           <% end %>
 
           <%= render RubyUI::Card.new(class: "p-6") do %>
+            <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-1") { "SLA" } %>
+            <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-4") { "Délai max avant alerte (en heures). Laisser vide pour désactiver." } %>
+            <%= form_with url: admin_settings_path, method: :patch, class: "space-y-3" do %>
+              <% [["High", "sla_high_hours", "ex: 4"], ["Medium", "sla_medium_hours", "ex: 24"], ["Low", "sla_low_hours", "ex: 72"]].each do |label, key, placeholder| %>
+                <div class="flex items-center gap-3">
+                  <%= render RubyUI::Text.new(as: "label", size: "sm", weight: "medium", class: "text-foreground w-16 shrink-0") { label } %>
+                  <%= render RubyUI::Input.new(type: :number, name: "settings[#{key}]", value: @settings[key.to_sym], placeholder: placeholder, min: 1, class: "h-8 text-sm") %>
+                  <%= render RubyUI::Text.new(size: "xs", weight: "muted") { "heures" } %>
+                </div>
+              <% end %>
+              <button type="submit" class="px-4 py-2 text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+                Sauvegarder SLA
+              </button>
+            <% end %>
+          <% end %>
+
+          <%= render RubyUI::Card.new(class: "p-6") do %>
             <%= render RubyUI::Text.new(size: "sm", weight: "semibold", class: "text-foreground mb-3") { "Webhook URL" } %>
             <%= render RubyUI::Text.new(size: "xs", weight: "muted", class: "mb-2") { "Event Subscriptions → Request URL" } %>
             <code class="block text-xs bg-muted text-primary px-3 py-2 rounded-md font-mono">

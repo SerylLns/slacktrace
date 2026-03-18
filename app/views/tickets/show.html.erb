@@ -63,6 +63,11 @@
           · <span class="text-foreground font-medium"><%= @ticket.client %></span>
         <% end %>
         · créé <%= time_ago_in_words(@ticket.created_at) %>
+        <% if @ticket.sla_breached? %>
+          · <span class="text-danger font-medium">🔥 SLA dépassé de <%= (- @ticket.sla_remaining_hours).round(0) %>h</span>
+        <% elsif @ticket.sla_remaining_hours&.positive? %>
+          · <span class="text-warning/80">⏱ <%= @ticket.sla_remaining_hours.round(1) %>h restantes</span>
+        <% end %>
         <% if @ticket.assigned_to.present? %> · assigné à <strong class="text-foreground"><%= @ticket.assigned_to %></strong><% end %>
         <% if @ticket.resolved_at.present? %> · résolu le <%= @ticket.resolved_at.strftime("%d/%m %H:%M") %><% end %>
       <% end %>

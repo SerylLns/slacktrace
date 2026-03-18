@@ -59,6 +59,41 @@ class Ticket < ApplicationRecord
     end
   end
 
+  scope :sla_breached, -> {
+    clauses = []
+    binds   = []
+    { high: Setting.get("sla_high_hours")&.to_i,
+      medium: Setting.get("sla_medium_hours")&.to_i,
+      low: Setting.get("sla_low_hours")&.to_i }.each do |priority_name, hours|
+      next unless hours&.positive?
+      clauses << "(priority = ? AND created_at < ?)"
+      binds   << priorities[priority_name] << hours.hours.ago
+    end
+    return none if clauses.empty?
+    where(clauses.join(" OR "), *binds).where.not(status: [:resolved, :ignored]).not_snoozed
+  }
+
+  def sla_hours
+    hours = case priority
+            when "high"   then Setting.get("sla_high_hours")&.to_i
+            when "medium" then Setting.get("sla_medium_hours")&.to_i
+            when "low"    then Setting.get("sla_low_hours")&.to_i
+            end
+    hours&.positive? ? hours : nil
+  end
+
+  def sla_breached?
+    return false if resolved? || ignored?
+    return false unless sla_hours
+    created_at < sla_hours.hours.ago
+  end
+
+  def sla_remaining_hours
+    return nil unless sla_hours
+    return nil if resolved? || ignored?
+    ((created_at + sla_hours.hours - Time.current) / 1.hour).round(1)
+  end
+
   def slack_message_url
     workspace = Setting.get("slack_workspace") || ENV["SLACK_WORKSPACE"]
     return nil unless workspace.present?

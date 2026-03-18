@@ -118,7 +118,12 @@
                 <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
               <% end %>
               <%= render RubyUI::TableCell.new do %>
-                <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
+                <div class="flex items-center gap-1.5">
+                  <%= render partial: "shared/status_badge", locals: { status: ticket.status } %>
+                  <% if ticket.sla_breached? %>
+                    <span class="text-xs text-danger font-medium" title="SLA dépassé">🔥</span>
+                  <% end %>
+                </div>
               <% end %>
               <%= render RubyUI::TableCell.new do %>
                 <%= render RubyUI::Text.new(size: "sm", weight: "muted") { ticket.assigned_to.presence || "—" } %>

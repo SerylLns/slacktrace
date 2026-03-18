@@ -117,6 +117,39 @@
     <% end %>
   <% end %>
 
+  <!-- SLA Breached -->
+  <% if @sla_breached.any? %>
+    <%= render RubyUI::Card.new(class: "mb-8 border-danger/30") do %>
+      <div class="px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <%= render RubyUI::Text.new(size: "base", weight: "semibold", class: "text-danger") { "🔥 SLA dépassé" } %>
+          <%= render RubyUI::Badge.new(variant: :red) { @sla_breached.count.to_s } %>
+        </div>
+        <%= link_to "Voir tous →", tickets_path(status: "open"), class: "text-sm text-muted-foreground hover:text-foreground transition-colors" %>
+      </div>
+      <%= render RubyUI::Separator.new %>
+      <div class="divide-y divide-border">
+        <% @sla_breached.each do |ticket| %>
+          <div class="px-6 py-3 flex items-center justify-between hover:bg-danger/5 transition-colors">
+            <div class="flex-1 min-w-0">
+              <%= render RubyUI::Text.new(size: "sm", weight: "medium", class: "text-foreground truncate") { ticket.display_user_name } %>
+              <% if ticket.client.present? %>
+                <%= render RubyUI::Text.new(size: "xs", weight: "muted") { ticket.client } %>
+              <% end %>
+            </div>
+            <div class="ml-4 flex items-center gap-2 shrink-0">
+              <%= render partial: "shared/priority_badge", locals: { priority: ticket.priority } %>
+              <span class="text-xs text-danger font-medium">
+                +<%= (-(ticket.sla_remaining_hours)).round(0) %>h de retard
+              </span>
+              <%= link_to "→", ticket_path(ticket), class: "text-xs text-danger hover:underline" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
   <!-- Mon résumé -->
   <% if @my_tickets.any? %>
     <%= render RubyUI::Card.new(class: "mb-8") do %>
