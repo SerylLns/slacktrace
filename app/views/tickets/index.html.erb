@@ -1,8 +1,14 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" data-controller="quick-reply" data-action="keydown@window->quick-reply#closeOnEsc">
 
   <div class="flex items-center justify-between mb-6">
-    <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "Tickets" } %>
-    <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "#{@pagy.count} ticket(s)" } %>
+    <div class="flex items-center gap-3">
+      <%= render RubyUI::Heading.new(level: 1, size: 6, class: "text-foreground") { "Tickets" } %>
+      <%= render RubyUI::Text.new(size: "sm", weight: "muted") { "#{@pagy.count} ticket(s)" } %>
+    </div>
+    <%= link_to tickets_path(agent: current_user.name),
+          class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors #{params[:agent] == current_user.name ? "bg-primary text-primary-foreground border-primary" : "border-input text-muted-foreground hover:text-foreground hover:bg-muted"}" do %>
+      👤 Mes tickets
+    <% end %>
   </div>
 
   <!-- Filters -->
@@ -23,6 +29,7 @@
           <% Ticket.statuses.keys.each do |s| %>
             <option value="<%= s %>" <%= "selected" if @status == s %>><%= s.humanize %></option>
           <% end %>
+          <option value="snoozed" <%= "selected" if @status == "snoozed" %>>💤 Snoozés</option>
         </select>
       </div>
 
@@ -84,6 +91,7 @@
             <%= render RubyUI::TableHead.new { "Statut" } %>
             <%= render RubyUI::TableHead.new { "Assigné" } %>
             <%= render RubyUI::TableHead.new(class: "text-right") { "Date" } %>
+            <%= render RubyUI::TableHead.new(class: "w-10") { "" } %>
           <% end %>
         </thead>
         <tbody>
@@ -118,6 +126,21 @@
               <%= render RubyUI::TableCell.new(class: "text-right") do %>
                 <%= render RubyUI::Text.new(size: "xs", weight: "muted", title: ticket.created_at.strftime("%d/%m/%Y %H:%M")) { time_ago_in_words(ticket.created_at) } %>
               <% end %>
+              <% if current_user.admin? || current_user.agent? %>
+                <%= render RubyUI::TableCell.new do %>
+                  <button type="button"
+                          data-action="click->quick-reply#open"
+                          data-reply-url="<%= reply_ticket_path(ticket) %>"
+                          data-ticket-user="<%= ticket.display_user_name(@slack_users_cache) %>"
+                          data-ticket-url="<%= ticket_path(ticket) %>"
+                          class="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                          title="Réponse rapide">
+                    💬
+                  </button>
+                <% end %>
+              <% else %>
+                <%= render RubyUI::TableCell.new { "" } %>
+              <% end %>
             <% end %>
           <% end %>
           <% if @tickets.empty? %>
@@ -135,4 +158,46 @@
       <nav class="mt-6 flex justify-center"><%== @pagy.series_nav %></nav>
     <% end %>
   <% end %>
+
+  <!-- Modal réponse rapide -->
+  <div data-quick-reply-target="modal"
+       class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+       data-action="click->quick-reply#closeOnBackdrop">
+    <div class="w-full max-w-lg mx-4 bg-card border border-border rounded-xl shadow-xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <div>
+          <p class="text-sm font-semibold text-foreground">Réponse rapide</p>
+          <p class="text-xs text-muted-foreground mt-0.5">
+            Pour <span data-quick-reply-target="user" class="font-medium text-foreground"></span>
+            · <a data-quick-reply-target="ticketLink" href="#" class="underline hover:text-foreground">voir le ticket ↗</a>
+          </p>
+        </div>
+        <button type="button" data-action="click->quick-reply#close"
+                class="text-muted-foreground hover:text-foreground transition-colors text-lg leading-none">✕</button>
+      </div>
+      <div class="px-5 py-4">
+        <%= form_with url: "#", method: :post, data: { "quick-reply-target": "form" } do %>
+          <input type="hidden" name="internal" value="false" />
+          <textarea name="text"
+                    data-quick-reply-target="textarea"
+                    placeholder="Votre réponse..."
+                    rows="4"
+                    class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground resize-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder-muted-foreground mb-3"></textarea>
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-muted-foreground">Posté en tant que bot · *<%= current_user.name %>*</p>
+            <div class="flex gap-2">
+              <button type="button" data-action="click->quick-reply#close"
+                      class="px-3 py-1.5 text-xs rounded-md border border-input text-muted-foreground hover:text-foreground transition-colors">
+                Annuler
+              </button>
+              <button type="submit"
+                      class="px-4 py-1.5 text-xs font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
+                Envoyer ↗
+              </button>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
 </div>

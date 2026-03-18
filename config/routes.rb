@@ -19,6 +19,7 @@ Rails.application.routes.draw do
       post  :reply
       patch :update_tags
       patch :update_priority
+      patch :snooze
     end
   end
 
